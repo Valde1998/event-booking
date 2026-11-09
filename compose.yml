@@ -1,0 +1,62 @@
+name: event-booking
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      TZ: UTC
+      MYSQL_DATABASE: event_booking
+      MYSQL_USER: event_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run npm run setup first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run npm run setup first}
+      MYSQL_ROOT_HOST: '%'
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u event_app -D event_booking -e 'SELECT 1 FROM events LIMIT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  web:
+    build: .
+    environment: &app-environment
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: event_booking
+      DB_USER: event_app
+      DB_PASSWORD: ${DB_PASSWORD:?Run npm run setup first}
+      SESSION_SECRET: ${SESSION_SECRET:?Run npm run setup first}
+      NODE_ENV: development
+      PORT: 3000
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  tools:
+    build: .
+    profiles: [tools]
+    environment:
+      <<: *app-environment
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoBooking2026!}
+      ALLOW_TESTS: 'true'
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "scripts/seed.js"]
+
+volumes:
+  mysql_data:

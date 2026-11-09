@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | Event Booking</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="container" aria-label="Main navigation">
+      <a class="brand" href="/">Event Booking</a>
+      <div class="nav-links">
+        <a href="/">Events</a>
+        <% if (user) { %>
+          <a href="/bookings">My bookings</a>
+          <span class="user-name"><%= user.name %></span>
+          <form action="/logout" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="nav-button" type="submit">Sign out</button>
+          </form>
+        <% } else { %>
+          <a href="/login">Sign in</a>
+          <a href="/register">Create account</a>
+        <% } %>
+      </div>
+    </nav>
+  </header>
+  <main class="container">
+    <% if (message) { %>
+      <p class="message <%= message.type === 'error' ? 'error' : 'success' %>" role="<%= message.type === 'error' ? 'alert' : 'status' %>"><%= message.text %></p>
+    <% } %>

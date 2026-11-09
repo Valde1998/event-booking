@@ -1,0 +1,59 @@
+<%- include('partials/header', { title: 'Events' }) %>
+<h1>Upcoming events</h1>
+<p>Find an event and book one place. You can cancel from My bookings.</p>
+
+<form class="filter" action="/" method="get">
+  <div>
+    <label for="city">City</label>
+    <select id="city" name="city">
+      <option value="">All cities</option>
+      <% for (const option of cities) { %>
+        <option value="<%= option %>" <%= city === option ? 'selected' : '' %>><%= option %></option>
+      <% } %>
+    </select>
+  </div>
+  <button type="submit">Filter events</button>
+</form>
+
+<% if (events.length === 0) { %>
+  <p class="empty-state">No upcoming events found. Try another city.</p>
+<% } else { %>
+  <div class="event-grid">
+    <% for (const event of events) { %>
+      <article class="card">
+        <p class="event-date"><%= String(event.starts_at).replace('T', ' ').slice(0, 16) %> UTC</p>
+        <h2><%= event.title %></h2>
+        <p class="location"><%= event.venue %>, <%= event.city %></p>
+        <p><%= event.description %></p>
+        <p class="availability"><%= event.seats_left %> of <%= event.capacity %> places available</p>
+        <div class="card-action">
+          <% if (event.is_booked) { %>
+            <button type="button" disabled>Already booked</button>
+          <% } else if (event.seats_left === 0) { %>
+            <button type="button" disabled>Sold out</button>
+          <% } else if (user) { %>
+            <form action="/events/<%= event.id %>/book" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit">Book a place</button>
+            </form>
+          <% } else { %>
+            <a class="button" href="/login">Sign in to book</a>
+          <% } %>
+        </div>
+      </article>
+    <% } %>
+  </div>
+<% } %>
+
+<% if (page > 1 || hasNext) { %>
+  <nav class="pagination" aria-label="Event pages">
+    <% if (page > 1) { %>
+      <a href="/?city=<%= encodeURIComponent(city) %>&amp;page=<%= page - 1 %>">Previous page</a>
+    <% } %>
+    <span>Page <%= page %></span>
+    <% if (hasNext) { %>
+      <a href="/?city=<%= encodeURIComponent(city) %>&amp;page=<%= page + 1 %>">Next page</a>
+    <% } %>
+  </nav>
+<% } %>
+<%- include('partials/footer') %>

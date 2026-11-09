@@ -1,0 +1,31 @@
+<%- include('partials/header', { title: 'My bookings' }) %>
+<h1>My bookings</h1>
+<p>Each booking reserves one place.</p>
+
+<% if (bookings.length === 0) { %>
+  <div class="empty-state">
+    <p>You have no bookings yet.</p>
+    <a href="/">Find an event</a>
+  </div>
+<% } else { %>
+  <div class="booking-list">
+    <% for (const booking of bookings) { %>
+      <article class="card booking-card">
+        <div>
+          <h2><%= booking.title %></h2>
+          <p><%= String(booking.starts_at).replace('T', ' ').slice(0, 16) %> UTC</p>
+          <p class="location"><%= booking.venue %>, <%= booking.city %></p>
+        </div>
+        <% if (booking.upcoming) { %>
+          <form action="/bookings/<%= booking.id %>/cancel" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="secondary" type="submit">Cancel booking</button>
+          </form>
+        <% } else { %>
+          <span>Event has started</span>
+        <% } %>
+      </article>
+    <% } %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

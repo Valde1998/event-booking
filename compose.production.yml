@@ -1,0 +1,30 @@
+services:
+  web:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+
+  tools:
+    environment:
+      SEED_DEMO_LOGIN: 'false'
+      ALLOW_TESTS: 'false'
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?Set the public server domain}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
