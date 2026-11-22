@@ -1,6 +1,6 @@
 # Min guide til Event Booking
 
-Den lokale løsning er færdig og testet. Hele opgaven er endnu ikke afleveringsklar: appen og databasen skal også køre i cloud, og det gældende opgaveomfang skal bekræftes hos underviseren.
+Den lokale løsning er færdig og testet. Hele opgaven er endnu ikke afleveringsklar: clouddeployment og dine personlige refleksioner mangler. Efter dit ønske følger arbejdet den nyere konkrete projektbeskrivelse: MySQL implementeres, MongoDB og Neo4j beskrives som designs, og migration forklares. Det er en begrundet arbejdsbeslutning, ikke en særskilt lærergodkendelse.
 
 Projektet er en lille hjemmeside, hvor en bruger kan oprette en konto, logge ind, finde arrangementer efter by, booke én plads og afmelde sig. Det vigtigste i faget er at kunne forklare, hvordan databasen gemmer data korrekt og sikkert.
 
@@ -16,18 +16,30 @@ Læs først [tabellerne](database/schema.sql), derefter [booking-transaktionen](
 
 [Kravoversigten](docs/requirements.md) viser, hvor hvert krav er løst, og hvad der stadig mangler. Før en præsentation skal du tjekke, at der er kommende arrangementer: deres datoer sættes 7–45 dage efter første indlæsning. En ny seed-kørsel flytter ikke datoerne og sletter ikke eksisterende data. Brug et separat demomiljø med nye eksempeldata, hvis de gamle arrangementer er udløbet.
 
+**Øv en demo på cirka fem minutter**
+
+Dette er en øvelse, ikke den officielle eksamensvarighed. Start appen på forhånd, og vælg et kommende arrangement med ledige pladser.
+
+1. **Vis appen.** Log ind, vælg en by, book en plads, og annullér den igen. Forklar, at en bruger kun kan booke én plads pr. arrangement.
+2. **Vis tabellerne.** Åbn `database/schema.sql`. Forklar, hvordan `bookings` forbinder brugere og arrangementer, og hvad fremmednøgler og den unikke bruger/arrangement-kombination sikrer.
+3. **Forklar sidste plads.** Åbn `src/bookings.js`. Peg på transaktionen, `FOR UPDATE`, pladsændringen og bookingens INSERT. Begge ændringer skal lykkes; ellers kaldes rollback. Testen med to samtidige bookinger viser, at kun én får sidste plads.
+4. **Vis index og sikkerhed.** Vis den daterede EXPLAIN-måling i `docs/verification.md`. Forklar de færre læste rækker, bcrypt, SQL-parametre og forskellen på root og appens begrænsede databasekonto.
+5. **Forklar alternativer og status.** MongoDB samler bookinger i arrangementets dokument; Neo4j bruger relationer mellem brugere og arrangementer. Ved migration bevares IDs og hashes, og data kontrolleres før skift. Fortæl, hvilke tests der er udført, og at rigtig clouddeployment stadig mangler.
+
+Du kan også nævne den lokale gendannelsestest fra 18. november: en backup blev indlæst i en anden, tom database, og alle 20 brugere, 20 arrangementer og 30 bookinger havde præcis samme indhold, også efter genstart. Et volume bevarer data ved udskiftning af containere; en separat backup hjælper, hvis selve serveren går tabt.
+
 **Hvorfor skal projektet i cloud?**
 
 Den nyere opgavebeskrivelse kræver både et lokalt udviklingsmiljø og et cloudmiljø med hele systemet. `localhost` er på din egen computer. Cloud betyder her, at appen og databasen kører på en server hos en udbyder, så hjemmesiden kan åbnes via et link, også når din computer er slukket. Databasen skal stadig være privat; besøgende bruger den gennem appen.
 
 Du skal derfor have adgang til en cloudkonto eller en server fra skolen. En konto giver adgang til at oprette serveren; kontoen alene lægger ikke projektet online. Vi har forberedt en løsning med én Linux-server, Docker Compose og HTTPS.
 
-Hvis skolen ikke stiller en server til rådighed, kan du undersøge [Azure for Students](https://azure.microsoft.com/en-us/free/students). Microsoft tilbyder berettigede studerende 100 USD i kredit i 12 måneder uden kreditkort ved oprettelse. Studiestatus skal verificeres med skolens mail. Din berettigelse er ikke kontrolleret. Serverforbrug kan bruge kreditten, så pris og forbrug skal gennemgås før opstart. [Microsofts betingelser og adgangskrav](https://learn.microsoft.com/azure/education-hub/about-azure-for-students).
+Azure-login er på plads. Supportsagen stod den 22. november stadig åben med kun automatisk kvittering og uden konkret afklaring af VM eller pris. Der er endnu ingen gennemført clouddeployment. Server og forbrug skal afklares før oprettelse.
 
 **Det gør du nu**
 
 1. Start appen efter [README](README.md). Prøv login, filtrering, booking og afmelding. Demo-login er `emma@example.com` / `DemoBooking2026!`.
 2. Øv dig i at forklare de fem punkter ovenfor med dine egne ord.
-3. Få Steffen til at bekræfte, at den nyere DOCX gælder: én implementeret database og to alternative designs. Den ældre introduktion beskriver et større projekt. Få også bekræftet deadline og afleveringsformat.
-4. Hvis skolen ikke giver cloudadgang, så opret en Azure for Students-konto, hvis du er berettiget. Opret kun kontoen i første omgang; vælg server og pris bagefter.
-5. Når kontoen er klar, skal app og database deployes, HTTPS og bookinger testes, og det fungerende link gemmes. Først derefter er cloudkravet opfyldt.
+3. Læs den danske [synopsis](C:/Users/valde/Documents/ChatGPT/Skole/Eksamen/Databaser-2/SYNOPSIS.md), og besvar de tre spørgsmål efter hovedteksten med dine egne erfaringer. Kode og teknisk dokumentation forbliver på engelsk.
+4. Når cloudadgangen og prisen er afklaret, skal app og database deployes. HTTPS, bookinger, persistens og backup skal verificeres på serveren, og det fungerende link skal ind i dokumentationen.
+5. Klargør synopsen på 3–5 normalsider og Git-adgang til eksamen. WISEflow-fristen er **10. december 2026 kl. 12.00**. Den gamle introduktion bruges som supplerende materiale; der skal ikke tilføjes tre databaseimplementeringer eller en migrator-app på det grundlag.

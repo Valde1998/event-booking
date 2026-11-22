@@ -19,6 +19,17 @@ On 9 November 2026, all eight integration scenarios passed again against MySQL i
 
 The production Compose setup also passed a local rehearsal on 9 November. MySQL was seeded before opening the app. Caddy served HTTPS with a locally trusted test certificate, and session cookies carried `Secure`, `HttpOnly` and `SameSite=Lax`. A temporary user registered and booked a real seat. The booking survived container recreation and could then be cancelled. The rehearsal used an isolated project bound to loopback. Its data was removed afterwards.
 
+## Clean clone and recovery check — 18 November 2026
+
+- Cloned local commit `573800a` into a separate directory, without `.env` or `node_modules`. `npm run setup` worked without installing packages locally; a second run kept the generated configuration unchanged.
+- Followed the README's build/start/seed commands using a separate Compose name and `127.0.0.1:14180` to avoid the existing app. Both services became healthy, `/health` returned HTTP 200, and the seed created 20 users, 20 events and 30 bookings.
+- All eight integration scenarios passed again (9 tests including the enclosing test, 0 failures). Full-row checksums confirmed that the tests left this clone's seeded application data unchanged.
+- Created a `mysqldump` using the flags in [deployment.md](deployment.md) and restored it into a second Compose project's fresh MySQL volume with separate generated credentials. Only synthetic seed data was used.
+- Read the restored tables through the limited application account. Counts and SHA-256 checksums of every ordered row matched the source, including password hashes and dates. There were zero orphan bookings and zero seat-counter mismatches.
+- Restarted the restored database and repeated the comparison successfully. This verifies local dump/restore and persistence; it does not verify an off-server cloud backup.
+
+On 19 November, the two temporary projects' containers, networks and volumes were removed after checking their project labels. The original app volume was preserved. The local test checkout remains under Git-ignored `.local/verification-20261118` because filesystem cleanup was blocked by the environment. No database tests were repeated during this cleanup.
+
 ## Index measurement
 
 Run with `docker compose --profile tools run --rm tools npm run measure`.
@@ -34,6 +45,6 @@ These are one local `EXPLAIN ANALYZE` run, not a production benchmark or a guara
 
 ## Still outstanding
 
-Cloud deployment has not been performed: a cloud account/server and domain are needed. HTTPS, production access and production persistence remain unverified. See [deployment.md](deployment.md).
+Cloud deployment has not been performed: a usable cloud subscription, server and DNS name are needed. Public DNS/certificate issuance, external access, persistence on the actual cloud server and recovery from its off-server backup remain unverified. The local HTTPS and restore checks above do not complete that requirement. See [deployment.md](deployment.md).
 
 MongoDB, Neo4j and migration are designs with query examples, not implemented alternatives. Their queries have not been executed against those databases.
