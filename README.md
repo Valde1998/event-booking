@@ -1,5 +1,7 @@
 # Event Booking
 
+[Private source repository](https://github.com/Valde1998/event-booking)
+
 A small Databases 2 project. Users can register, find events by city, book one seat and cancel their own bookings.
 
 Built with Node.js, Express, EJS and MySQL. There are three tables: `users`, `events` and `bookings`.
