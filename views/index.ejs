@@ -27,9 +27,7 @@
         <p><%= event.description %></p>
         <p class="availability"><%= event.seats_left %> of <%= event.capacity %> places available</p>
         <div class="card-action">
-          <% if (event.is_booked) { %>
-            <button type="button" disabled>Already booked</button>
-          <% } else if (event.seats_left === 0) { %>
+          <% if (event.seats_left === 0) { %>
             <button type="button" disabled>Sold out</button>
           <% } else if (user) { %>
             <form action="/events/<%= event.id %>/book" method="post">

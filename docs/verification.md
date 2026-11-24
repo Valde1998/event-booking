@@ -52,3 +52,7 @@ These are one local `EXPLAIN ANALYZE` run, not a production benchmark or a guara
 Cloud deployment has not been performed: a usable cloud subscription, server and DNS name are needed. Public DNS/certificate issuance, external access, persistence on the actual cloud server and recovery from its off-server backup remain unverified. The local HTTPS and restore checks above do not complete that requirement. See [deployment.md](deployment.md).
 
 MongoDB, Neo4j and migration are designs with query examples, not implemented alternatives. Their queries have not been executed against those databases.
+
+## Further code cleanup — 24 November 2026
+
+The homepage now uses a plain event query with the optional city parameter. The extra already-booked badge and its correlated subquery were removed; bookings remain visible under My bookings. Duplicate attempts are still rejected by the unique constraint and transaction. Views and public files use ordinary paths from the project root. All eight integration scenarios passed again (9 tests including the enclosing test). No app-data seeding was run.

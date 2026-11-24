@@ -4,7 +4,6 @@ import bcrypt from 'bcryptjs';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { randomBytes } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { pool } from './db.js';
 import { bookEvent, cancelBooking } from './bookings.js';
 
@@ -15,10 +14,10 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
 export const app = express();
 const production = process.env.NODE_ENV === 'production';
 app.set('view engine', 'ejs');
-app.set('views', fileURLToPath(new URL('../views', import.meta.url)));
+app.set('views', './views');
 if (production) app.set('trust proxy', 1); // The production app sits behind Caddy.
 app.use(helmet());
-app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+app.use(express.static('public'));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use(cookieSession({
   name: 'event_session',
@@ -81,16 +80,15 @@ function validId(value) {
 
 app.get('/', async (req, res) => {
   const city = typeof req.query.city === 'string' ? req.query.city.trim().slice(0, 80) : '';
-  const parameters = [res.locals.user?.id || 0];
-  let filter = 'e.starts_at > UTC_TIMESTAMP()';
+  const parameters = [];
+  let filter = 'starts_at > UTC_TIMESTAMP()';
   if (city) {
-    filter += ' AND e.city = ?';
+    filter += ' AND city = ?';
     parameters.push(city);
   }
   // The only interpolated SQL is fixed code. User values use placeholders.
   const [rows] = await pool.execute(`
-    SELECT e.*, EXISTS(SELECT 1 FROM bookings b WHERE b.event_id = e.id AND b.user_id = ?) AS is_booked
-    FROM events e WHERE ${filter} ORDER BY e.starts_at, e.id
+    SELECT * FROM events WHERE ${filter} ORDER BY starts_at, id
   `, parameters);
   const [cities] = await pool.execute('SELECT DISTINCT city FROM events ORDER BY city');
   res.render('index', { events: rows, cities: cities.map(row => row.city), city });
