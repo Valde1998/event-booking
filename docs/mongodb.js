@@ -35,8 +35,8 @@ db.events.aggregate([
 ]);
 
 // Write examples are functions so loading this file does not create/cancel bookings.
-// The backend must validate the user exists. A new booking ID can be a UUID;
-// migrated booking IDs remain their original integers.
+// The backend validates the user exists and supplies a unique booking ID.
+// Migrated IDs keep their original values and types.
 function bookEvent(eventId, userId, newBookingId) {
   return db.events.updateOne(
     {

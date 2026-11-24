@@ -1,5 +1,9 @@
 # Verification
 
+## Simplification — 24 November 2026
+
+The event list now shows all upcoming events without pagination. City filtering, escaping, booking rules and security checks are retained. The existing integration-test assertion was updated for the complete fixture list. The speculative mixed integer/UUID strategy was removed from the migration design. All eight integration scenarios passed against MySQL after this change (9 tests including the enclosing test, 0 failures). The event-list check now verifies all 15 fixture events on one page, city filtering and escaped output. Booking, rollback, last-seat concurrency, ownership and the restricted database account still pass. Tests used their own randomly named scratch database, not the application tables. The older results below retain their original dates.
+
 Checked locally on 29 October 2026 with Node.js 24.22.2, MySQL 8.4.13 and Docker Compose in WSL.
 
 ## Completed checks

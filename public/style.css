@@ -57,7 +57,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .location { color: #55636b; font-size: .95rem; }
 .availability { font-weight: bold; font-size: .95rem; margin-top: auto; }
 .card-action { padding-top: 4px; }
-.pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 24px; padding: 28px 0; }
 .booking-list { display: grid; gap: 14px; margin-top: 22px; }
 .booking-card { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .booking-card p:last-child { margin-bottom: 0; }

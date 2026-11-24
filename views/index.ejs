@@ -45,15 +45,4 @@
   </div>
 <% } %>
 
-<% if (page > 1 || hasNext) { %>
-  <nav class="pagination" aria-label="Event pages">
-    <% if (page > 1) { %>
-      <a href="/?city=<%= encodeURIComponent(city) %>&amp;page=<%= page - 1 %>">Previous page</a>
-    <% } %>
-    <span>Page <%= page %></span>
-    <% if (hasNext) { %>
-      <a href="/?city=<%= encodeURIComponent(city) %>&amp;page=<%= page + 1 %>">Next page</a>
-    <% } %>
-  </nav>
-<% } %>
 <%- include('partials/footer') %>

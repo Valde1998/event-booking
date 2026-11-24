@@ -81,7 +81,6 @@ function validId(value) {
 
 app.get('/', async (req, res) => {
   const city = typeof req.query.city === 'string' ? req.query.city.trim().slice(0, 80) : '';
-  const page = validId(req.query.page || '') ? Math.min(Number(req.query.page), 1000) : 1;
   const parameters = [res.locals.user?.id || 0];
   let filter = 'e.starts_at > UTC_TIMESTAMP()';
   if (city) {
@@ -91,10 +90,10 @@ app.get('/', async (req, res) => {
   // The only interpolated SQL is fixed code. User values use placeholders.
   const [rows] = await pool.execute(`
     SELECT e.*, EXISTS(SELECT 1 FROM bookings b WHERE b.event_id = e.id AND b.user_id = ?) AS is_booked
-    FROM events e WHERE ${filter} ORDER BY e.starts_at, e.id LIMIT 13 OFFSET ${(page - 1) * 12}
+    FROM events e WHERE ${filter} ORDER BY e.starts_at, e.id
   `, parameters);
   const [cities] = await pool.execute('SELECT DISTINCT city FROM events ORDER BY city');
-  res.render('index', { events: rows.slice(0, 12), cities: cities.map(row => row.city), city, page, hasNext: rows.length > 12 });
+  res.render('index', { events: rows, cities: cities.map(row => row.city), city });
 });
 
 app.get('/register', (req, res) => res.render('register'));

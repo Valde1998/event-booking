@@ -40,6 +40,6 @@ Azure-login er på plads. Supportsagen stod den 22. november stadig åben med ku
 
 1. Start appen efter [README](README.md). Prøv login, filtrering, booking og afmelding. Demo-login er `emma@example.com` / `DemoBooking2026!`.
 2. Øv dig i at forklare de fem punkter ovenfor med dine egne ord.
-3. Læs den danske [synopsis](C:/Users/valde/Documents/ChatGPT/Skole/Eksamen/Databaser-2/SYNOPSIS.md), og besvar de tre spørgsmål efter hovedteksten med dine egne erfaringer. Kode og teknisk dokumentation forbliver på engelsk.
+3. Læs den danske [synopsis](C:/Users/valde/Documents/ChatGPT/Skole/Eksamen/Databaser-2/SYNOPSIS.md), og gennemgå refleksionsforslaget og den centrale kode, så du kan forklare dem med dine egne ord. Kode og teknisk dokumentation forbliver på engelsk.
 4. Når cloudadgangen og prisen er afklaret, skal app og database deployes. HTTPS, bookinger, persistens og backup skal verificeres på serveren, og det fungerende link skal ind i dokumentationen.
 5. Klargør synopsen på 3–5 normalsider og Git-adgang til eksamen. WISEflow-fristen er **10. december 2026 kl. 12.00**. Den gamle introduktion bruges som supplerende materiale; der skal ikke tilføjes tre databaseimplementeringer eller en migrator-app på det grundlag.
