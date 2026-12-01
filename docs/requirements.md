@@ -19,7 +19,7 @@ Working source: *Databases2 – Project description* (`Databases2 - Project.docx
 | Cloud production environment for app and database | [Production Compose](../compose.production.yml), [cloud runbook](deployment.md), [HTTPS rehearsal](verification.md) | Local rehearsal passed; cloud deployment outstanding |
 | Reflection synopsis of 3–5 standard pages | `SYNOPSIS.md` in the Databases 2 school folder; 7,200–12,000 characters including spaces and references | Danish draft with a reflection proposal; own review and cloud results pending |
 
-The latest integration run passed all eight scenarios on 18 November. A separate local backup/restore check preserved all 20 users, 20 events and 30 bookings, including their exact field values. Recovery is a supporting safety check from the teaching material, not an extra named DOCX submission. Earlier measurements and browser checks retain their original dates in `verification.md`.
+The latest integration run passed all eight scenarios on 24 November (9 reported tests including the enclosing test). The separate backup/restore check from 18 November preserved all 20 users, 20 events and 30 bookings, including their exact field values. Recovery is a supporting safety check from the teaching material, not an extra named DOCX submission. Earlier measurements and browser checks retain their original dates in `verification.md`.
 
 ## Working decision and remaining submission work
 

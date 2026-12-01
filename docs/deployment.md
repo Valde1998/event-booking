@@ -15,6 +15,8 @@ docker compose -f compose.yml -f compose.production.yml --profile tools run --bu
 docker compose -f compose.yml -f compose.production.yml up -d --build
 ```
 
+The first seed dates the events relative to that day. A fresh exam deployment therefore gets upcoming events; an old local backup keeps its original dates.
+
 The production seed gives all sample users random passwords. Register a new account through HTTPS. Do not run the local test service on production. The web container receives only the limited `event_app` password; the administrator password is used by MySQL and the separate setup service.
 
 Before recording deployment as complete, open the HTTPS URL, register, book and cancel a seat, then restart the containers and check persistence. Check that MySQL port 3306 and app port 3000 are inaccessible publicly. Record the date and actual URL in `verification.md`.

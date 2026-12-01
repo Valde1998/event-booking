@@ -6,6 +6,9 @@ A small Databases 2 project. Users can register, find events by city, book one s
 
 Built with Node.js, Express, EJS and MySQL. There are three tables: `users`, `events` and `bookings`.
 
+Author: Valdemar Degn Thyboe Christensen (`Valde1998`). Individual project.
+Codex helped with much of the code, configuration, tests and documentation.
+
 ## Daily start
 
 This computer is already configured. Open the existing Linux environment from PowerShell:
