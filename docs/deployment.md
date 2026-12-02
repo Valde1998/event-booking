@@ -1,64 +1,73 @@
 # Cloud setup
 
-Status: prepared but not deployed. A usable cloud subscription, server and DNS name are still needed. A local Docker run does not satisfy the cloud requirement.
+Live app: [Event Booking](https://event.35.214.235.227.sslip.io/). The cloud checks passed on 2 December 2026; see [verification.md](verification.md).
 
-The production setup runs the same app and MySQL on one Linux server. Caddy handles HTTPS. Only ports 80 and 443 are public; MySQL and the Node port stay inside Docker. This keeps the project small, but the server is a single point of failure.
+## Current server
 
-1. Choose a Linux cloud server with Docker Engine, Compose 2.24.4 or newer and persistent disk storage for Docker's volumes. The server runs Node 24, MySQL 8.4 and Caddy 2 containers. Minimum RAM/CPU capacity has not been benchmarked; choose the size against the available budget and check memory/disk use after deployment.
-2. Copy the project to the server without `node_modules`, `.env` or `.local`. Set a DNS name to the server's public IP and allow ports 80/443 in its firewall. Restrict administrative SSH access to your own IP. Keep ports 3000/3306 closed publicly and allow outbound access to download container images and obtain TLS certificates.
-3. Create a fresh `.env` on that server with `npm run setup` (Node 24 required for this command). Set `DOMAIN` to the DNS name. Use fresh passwords and `SESSION_SECRET`; do not copy the local demo environment.
-4. Start MySQL and seed it before opening the web app to visitors. The seed skips a database that already contains data.
+The app runs on Google Cloud: Ubuntu 24.04.5 LTS, e2-standard-2 (2 vCPU/8 GB RAM), zone europe-west4-c and a 50 GB persistent disk. Docker 29.10.1 and Compose 5.8.1 came from Docker's official apt repository. Commands use `sudo docker`, following the course VPS guide.
+
+Node 24 and MySQL 8.4 run in containers. One shared Caddy serves the three exam apps through separate hostnames. Public web ports are 80/443. Node listens on host loopback `127.0.0.1:3000`; MySQL has no host port. Administrative SSH uses Google IAP with a restricted TCP22 rule, not an unrestricted public SSH rule. No cloud API service account is attached to the VM.
+
+The server uses a fresh private `.env` and three Compose files. The repository's [shared-server override](../compose.server.yml) restores Node's loopback port and puts the standalone proxy behind a profile. Caddy is shared, so the actual server starts only `db` and `web`. Keep the tools profile off except for deliberate initial setup.
+
+On this server, from the project directory:
 
 ```sh
-docker compose -f compose.yml -f compose.production.yml up -d --wait db
-docker compose -f compose.yml -f compose.production.yml --profile tools run --build --rm tools
-docker compose -f compose.yml -f compose.production.yml up -d --build
+event_compose() {
+  sudo docker compose -p event-booking-prod -f compose.yml -f compose.production.yml -f compose.server.yml "$@"
+}
+event_compose ps
+event_compose up -d --build db web
 ```
 
-The first seed dates the events relative to that day. A fresh exam deployment therefore gets upcoming events; an old local backup keeps its original dates.
+For a dedicated server running only Event Booking, the existing standalone setup uses two files and its own Caddy. After setting up the fresh database and seed:
 
-The production seed gives all sample users random passwords. Register a new account through HTTPS. Do not run the local test service on production. The web container receives only the limited `event_app` password; the administrator password is used by MySQL and the separate setup service.
+```sh
+sudo docker compose -p event-booking-prod -f compose.yml -f compose.production.yml up -d --build
+```
 
-Before recording deployment as complete, open the HTTPS URL, register, book and cancel a seat, then restart the containers and check persistence. Check that MySQL port 3306 and app port 3000 are inaccessible publicly. Record the date and actual URL in `verification.md`.
+Use the three-file command above on the shared exam server to avoid a second proxy competing for ports 80/443.
 
-Run this in a Linux/WSL shell from the project directory to take a consistent InnoDB dump. Avoid schema changes during the dump. Keep backups private: they contain email addresses and password hashes. Store a copy off the server in private storage; a Docker volume alone is not a backup.
+For a fresh deployment, copy code without local `.env`, databases or dependencies. Create new database passwords and `SESSION_SECRET` from `.env.example`, set `DOMAIN`, and start/seed MySQL before starting web. The production seed assigns random sample-user passwords. Its events are dated relative to the first seed day. It skips a database that already contains data; never reseed a live database to refresh dates.
+
+The normal seed has 20 users, 20 events and 30 bookings. The cloud has **21/20/30**, because one synthetic demonstration account was registered through HTTPS. This is demo data, not a higher assignment requirement. New visitors can register; local demo passwords do not work in production.
+
+The server's public IP is ephemeral. Keep the VM running: stop/start may change its IP and hostname. The account remains a free trial. This single server is still a single point of failure.
+
+## Private backup
+
+Use the function above in the server project directory. Avoid schema changes while dumping. SQL backups contain email addresses and password hashes, so keep them outside Git and store a private copy away from the server.
 
 ```sh
 umask 077
-mkdir -p ~/event-booking-backups
-backup="${HOME}/event-booking-backups/event-booking-$(date -u +%Y%m%dT%H%M%SZ).sql"
-docker compose -f compose.yml -f compose.production.yml exec -T db sh -c \
+mkdir -p "$HOME/event-booking-backups"
+backup="$HOME/event-booking-backups/event-booking-$(date -u +%Y%m%dT%H%M%SZ).sql"
+test ! -e "$backup" && test ! -e "$backup.partial" &&
+event_compose exec -T db sh -c \
   'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF event_booking' \
-  > "$backup.partial" && test -s "$backup.partial" && mv "$backup.partial" "$backup"
+  < /dev/null > "$backup.partial" && test -s "$backup.partial" && mv "$backup.partial" "$backup"
 ```
 
-Only a successful command creates the final `.sql` file. A `.partial` file is not a completed backup. This dump contains the application tables and data; database accounts and grants come from `database/schema.sql` when a fresh volume is initialized.
+Only a successful dump becomes a final `.sql` file. `/dev/null` prevents Compose from consuming later commands if this runs through an SSH script. A `.partial` file is unfinished. The dump contains app tables/data; fresh database accounts and grants come from `database/schema.sql`.
 
-## Check a restore
+## Isolated restore
 
-Use a separate clean project copy with a fresh `.env` (`npm run setup`). Keep the backup outside the repository and set `backup` below to its actual path. These commands start only MySQL, with no public ports, under a new Compose project name.
+Use a separate project copy with new environment secrets and a new project name/volume. Start only its database. Keep the dump outside the repository and set its actual path below.
 
 ```sh
 backup="$HOME/event-booking-backups/event-booking-YYYYMMDDTHHMMSSZ.sql"
 restore_project="event-booking-restore-$(date -u +%Y%m%d%H%M%S)"
-docker compose -p "$restore_project" up -d --wait db && \
-docker compose -p "$restore_project" exec -T db sh -c \
+sudo docker compose -p "$restore_project" -f compose.yml up -d --wait db < /dev/null &&
+sudo docker compose -p "$restore_project" -f compose.yml exec -T db sh -c \
   'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot event_booking' < "$backup"
-
-docker compose -p "$restore_project" exec -T db sh -c \
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot event_booking -e "SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM events) AS events, (SELECT COUNT(*) FROM bookings) AS bookings;"'
-docker compose -p "$restore_project" exec -T db sh -c \
-  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -uevent_app event_booking' < docs/queries.sql
 ```
 
-Compare counts and sample records with the backup's source data. The seat consistency query should return no rows. Check a booking and its related user/event, and confirm that hashes and dates were preserved. Restart this test database and check again. Never import a test dump into the live database.
-
-After checking the result, remove only this temporary restore project's containers and volume:
+Never import a test dump into the live database. Compare every table's fields, counts and seat consistency with the source, then restart this test database and compare again. Stop only the restore database afterwards and keep its volume:
 
 ```sh
-docker compose -p "$restore_project" down --volumes
+sudo docker compose -p "$restore_project" -f compose.yml stop db < /dev/null
 ```
 
-Record the restore date and results in `verification.md`. A local restore test does not prove that an off-server backup of the deployed database can be recovered; repeat the exercise with that backup before relying on it.
+On 2 December the exact off-server backup was restored into a separate database. All fields matched before and after a restart. The restore container was stopped and its volume retained. This verifies one recovery, not an automatic backup schedule.
 
-References: [Caddy HTTPS](https://caddyserver.com/docs/automatic-https), [Compose file merging](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/), [MySQL backups](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html), [MySQL restore](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).
+References: [Google IAP](https://docs.cloud.google.com/iap/docs/using-tcp-forwarding), [Caddy HTTPS](https://caddyserver.com/docs/automatic-https), [Compose merging](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/), [MySQL backups](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html), [MySQL restore](https://dev.mysql.com/doc/refman/8.4/en/reloading-sql-format-dumps.html).

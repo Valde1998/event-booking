@@ -1,5 +1,23 @@
 # Verification
 
+## Cloud check — 2 December 2026
+
+Public app: [https://event.35.214.235.227.sslip.io/](https://event.35.214.235.227.sslip.io/). The uploaded source was revision `e2e9e1f`. Codex ran these targeted checks; they do not mean I have personally reviewed and demonstrated every part yet.
+
+- Public HTTPS worked with normal certificate validation. HTTP redirected to HTTPS. The health endpoint returned 200; public ports 3000/3306 were inaccessible from the test computer.
+- Registered one synthetic account with a randomly generated password. Cloud counts are 21 users, 20 events and 30 bookings; the normal seed remains 20/20/30. No private passwords or cookies were put in Git.
+- Wrong login was rejected. Missing CSRF returned 403 for login and booking, and the rejected booking left all fields unchanged. Signed cookies had Secure, HttpOnly, SameSite=Lax and no Domain attribute.
+- Copenhagen filtering returned five matching events. One booking reduced seats by one; cancelling that same booking restored every field to its previous value. There were no inconsistent seat counters.
+- The web process ran as UID1000. Actual `event_app` grants matched the schema: SELECT/INSERT on users, SELECT and UPDATE(seats_left) on events, and SELECT/INSERT/DELETE on bookings. No CREATE, DROP or broad ALL grant.
+- Recreated only the production database/web containers while keeping their volume. The complete ordered data fingerprint and counts matched afterwards, and HTTPS login worked. A later continuation checked the same baseline without another production recreation.
+- Copied a 9,861-byte SQL backup to private storage on the computer and verified its SHA256 against the server copy. The exact off-server copy was then returned and restored under a new project with fresh credentials and its own volume. No live database was overwritten.
+- All fields in all three restored tables matched the live source, including password hashes and dates. Counts were 21/20/30, with zero seat inconsistencies. The fingerprint still matched after restarting the restore database. Its container was then stopped and its volume kept.
+- Final live HTTPS health and demo login passed. The backup file's Windows permissions allowed only Valdemar and SYSTEM.
+
+The complete data SHA256 before/after recreation, after restore/restart and in the final live check was `1fe4c5ab645638988a8ee7d4a10c55764c42d2c6dca4288a08f1919e582fb29d`. Backup SHA256 was `24ebdf2f00de5d276e624aeea42af507fd6979a5bf533b8f8b8503369016404b`. Recovery finished at 22:08 CET.
+
+These were HTTP/form and database checks with synthetic data. The full integration suite was last run locally on 24 November; it was not run against production. The cloud check is not a full security assessment or an automatic backup service. The earlier dated results below remain local checks.
+
 ## Simplification — 24 November 2026
 
 The event list now shows all upcoming events without pagination. City filtering, escaping, booking rules and security checks are retained. The existing integration-test assertion was updated for the complete fixture list. The speculative mixed integer/UUID strategy was removed from the migration design. All eight integration scenarios passed against MySQL after this change (9 tests including the enclosing test, 0 failures). The event-list check now verifies all 15 fixture events on one page, city filtering and escaped output. Booking, rollback, last-seat concurrency, ownership and the restricted database account still pass. Tests used their own randomly named scratch database, not the application tables. The older results below retain their original dates.
@@ -49,7 +67,7 @@ These are one local `EXPLAIN ANALYZE` run, not a production benchmark or a guara
 
 ## Still outstanding
 
-Cloud deployment has not been performed: a usable cloud subscription, server and DNS name are needed. Public DNS/certificate issuance, external access, persistence on the actual cloud server and recovery from its off-server backup remain unverified. The local HTTPS and restore checks above do not complete that requirement. See [deployment.md](deployment.md).
+Cloud HTTPS, persistence and off-server backup recovery passed on 2 December. I still need to review the code/reflection, rehearse the demonstration and arrange examiner access to the private repository. The final school documents must include the actual cloud results. See [deployment.md](deployment.md).
 
 MongoDB, Neo4j and migration are designs with query examples, not implemented alternatives. Their queries have not been executed against those databases.
 

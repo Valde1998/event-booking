@@ -1,6 +1,8 @@
 # Event Booking
 
-[Private source repository](https://github.com/Valde1998/event-booking)
+[Live app](https://event.35.214.235.227.sslip.io/) · [Private source repository](https://github.com/Valde1998/event-booking)
+
+The app and MySQL run on an Ubuntu server with Docker Compose and HTTPS. On 2 December, cloud login, booking/cancellation, persistence and recovery from an off-server backup passed. See [the recorded checks](docs/verification.md). The demo login below is for local use; register a new account on the live app.
 
 A small Databases 2 project. Users can register, find events by city, book one seat and cancel their own bookings.
 
@@ -66,4 +68,4 @@ To follow the code, start with `database/schema.sql`, then `src/bookings.js` (tr
 - [Database design, alternatives and migration](docs/database.md)
 - [Requirements and remaining work](docs/requirements.md)
 - [Test results](docs/verification.md)
-- [Cloud setup](docs/deployment.md) — prepared, not deployed yet.
+- [Cloud setup and backup](docs/deployment.md)
