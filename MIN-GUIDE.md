@@ -1,45 +1,92 @@
-# Min guide til Event Booking
+# Event Booking i små bidder
 
-Den lokale løsning er færdig og testet. Hele opgaven er endnu ikke afleveringsklar: clouddeployment og dine personlige refleksioner mangler. Efter dit ønske følger arbejdet den nyere konkrete projektbeskrivelse: MySQL implementeres, MongoDB og Neo4j beskrives som designs, og migration forklares. Det er en begrundet arbejdsbeslutning, ikke en særskilt lærergodkendelse.
+Opdateret 4. december 2026. Dette er dine personlige læsenoter, lavet med AI-hjælp. Tag én bid ad gangen og forklar den med dine egne ord.
 
-Projektet er en lille hjemmeside, hvor en bruger kan oprette en konto, logge ind, finde arrangementer efter by, booke én plads og afmelde sig. Det vigtigste i faget er at kunne forklare, hvordan databasen gemmer data korrekt og sikkert.
+## Hvad er projektet?
 
-**De vigtigste ting at forstå**
+Event Booking er en hjemmeside, hvor man kan oprette en konto, finde arrangementer, booke en plads og afmelde sig. Databaser 2 handler især om, hvordan oplysningerne gemmes korrekt og sikkert.
 
-1. **Tre tabeller hænger sammen.** `users` gemmer brugerne, `events` gemmer arrangementerne, og `bookings` forbinder en bruger med et arrangement. En bruger kan booke flere arrangementer, og et arrangement kan have flere deltagere. Fremmednøgler kræver, at brugeren og arrangementet findes. En unik kombination af bruger og arrangement forhindrer dobbeltbooking.
-2. **En transaktion samler ændringer.** Når du booker, skal der både trækkes en ledig plads fra og oprettes en booking. Begge dele skal lykkes. Ved en fejl rulles begge ændringer tilbage. En lås på arrangementet sørger for, at to personer ikke får den samme sidste plads.
-3. **Et index hjælper søgningen.** Indekset på by og tidspunkt hjælper MySQL med at finde relevante arrangementer. I målingen med 20.000 midlertidige rækker blev antallet af læste rækker reduceret til 200. Det er en lokal måling, ikke en garanti for en bestemt hastighed.
-4. **Sikkerheden har flere dele.** Adgangskoder gemmes som bcrypt-hashes. Brugerinput sendes som parametre til SQL. Backend kontrollerer, at du kun afmelder dine egne bookinger. Databasens administratorkonto har flere rettigheder end appens konto; de er noget andet end brugernes login på hjemmesiden.
-5. **Docker starter systemet samlet.** Compose starter appen og MySQL i hver sin container. Data ligger i et volume, så de bevares, når containerne erstattes. MongoDB og Neo4j er beskrevet som alternative designs med queries og en migrationsplan; de er ikke implementeret i appen.
+[Åbn den kørende app](https://event.35.214.235.227.sslip.io). Du kan oprette en konto dér. Login med `emma@example.com` fra README er til den lokale kopi.
 
-Læs først [tabellerne](database/schema.sql), derefter [booking-transaktionen](src/bookings.js) og til sidst [webappens routes](src/app.js). De otte testscenarier og deres resultater står i [verification.md](docs/verification.md).
+Appen og MySQL kører allerede på Google-serveren. Offentligt login, booking, afmelding, bevarede data og gendannelse fra en backup blev kontrolleret 2. december. De daterede resultater står i [verification.md](docs/verification.md). Du skal nu lære at forklare løsningen.
 
-[Kravoversigten](docs/requirements.md) viser, hvor hvert krav er løst, og hvad der stadig mangler. Før en præsentation skal du tjekke, at der er kommende arrangementer: deres datoer sættes 7–45 dage efter første indlæsning. En ny seed-kørsel flytter ikke datoerne og sletter ikke eksisterende data. Brug et separat demomiljø med nye eksempeldata, hvis de gamle arrangementer er udløbet.
+## Sådan bruger du bidderne
 
-**Øv en demo på cirka fem minutter**
+Sæt cirka 15–25 minutter af til én bid. Begynd med eksemplet. Se derefter kun det nævnte sted i koden, og afslut med den lille øvelse. Brug mere tid, når det er nødvendigt.
 
-Dette er en øvelse, ikke den officielle eksamensvarighed. Start appen på forhånd, og vælg et kommende arrangement med ledige pladser.
+### 1. Hvad gemmer vi?
 
-1. **Vis appen.** Log ind, vælg en by, book en plads, og annullér den igen. Forklar, at en bruger kun kan booke én plads pr. arrangement.
-2. **Vis tabellerne.** Åbn `database/schema.sql`. Forklar, hvordan `bookings` forbinder brugere og arrangementer, og hvad fremmednøgler og den unikke bruger/arrangement-kombination sikrer.
-3. **Forklar sidste plads.** Åbn `src/bookings.js`. Peg på transaktionen, `FOR UPDATE`, pladsændringen og bookingens INSERT. Begge ændringer skal lykkes; ellers kaldes rollback. Testen med to samtidige bookinger viser, at kun én får sidste plads.
-4. **Vis index og sikkerhed.** Vis den daterede EXPLAIN-måling i `docs/verification.md`. Forklar de færre læste rækker, bcrypt, SQL-parametre og forskellen på root og appens begrænsede databasekonto.
-5. **Forklar alternativer og status.** MongoDB samler bookinger i arrangementets dokument; Neo4j bruger relationer mellem brugere og arrangementer. Ved migration bevares IDs og hashes, og data kontrolleres før skift. Fortæl, hvilke tests der er udført, og at rigtig clouddeployment stadig mangler.
+En tabel kan sammenlignes med et ark med rækker og kolonner. En række beskriver én ting.
 
-Du kan også nævne den lokale gendannelsestest fra 18. november: en backup blev indlæst i en anden, tom database, og alle 20 brugere, 20 arrangementer og 30 bookinger havde præcis samme indhold, også efter genstart. Et volume bevarer data ved udskiftning af containere; en separat backup hjælper, hvis selve serveren går tabt.
+- `users`: brugerne.
+- `events`: arrangementerne.
+- `bookings`: hvem der har booket hvilket arrangement.
 
-**Hvorfor skal projektet i cloud?**
+Hvis Emma booker en koncert, forbinder én booking Emma med koncerten. Læs de tre `CREATE TABLE`-linjer i [schema.sql](database/schema.sql).
 
-Den nyere opgavebeskrivelse kræver både et lokalt udviklingsmiljø og et cloudmiljø med hele systemet. `localhost` er på din egen computer. Cloud betyder her, at appen og databasen kører på en server hos en udbyder, så hjemmesiden kan åbnes via et link, også når din computer er slukket. Databasen skal stadig være privat; besøgende bruger den gennem appen.
+Øvelse: tegn tre kasser med tabelnavnene. Forklar, hvorfor en booking behøver både en bruger og et arrangement.
 
-Du skal derfor have adgang til en cloudkonto eller en server fra skolen. En konto giver adgang til at oprette serveren; kontoen alene lægger ikke projektet online. Vi har forberedt en løsning med én Linux-server, Docker Compose og HTTPS.
+### 2. Hvordan hænger tabellerne sammen?
 
-Azure-login er på plads. Supportsagen stod den 22. november stadig åben med kun automatisk kvittering og uden konkret afklaring af VM eller pris. Der er endnu ingen gennemført clouddeployment. Server og forbrug skal afklares før oprettelse.
+Et ID er et unikt nummer. Bookingen gemmer brugerens ID og arrangementets ID. Brugerens navn behøver derfor ikke stå i hver booking. Det hjælper med at holde oplysningerne samlet ét sted.
 
-**Det gør du nu**
+I [schema.sql](database/schema.sql) kræver `FOREIGN KEY`, at de tilknyttede rækker findes. `UNIQUE` forhindrer samme bruger i at booke samme arrangement to gange. `CHECK` sætter grænser for pladstallene.
 
-1. Start appen efter [README](README.md). Prøv login, filtrering, booking og afmelding. Demo-login er `emma@example.com` / `DemoBooking2026!`.
-2. Øv dig i at forklare de fem punkter ovenfor med dine egne ord.
-3. Læs den danske [synopsis](C:/Users/valde/Documents/ChatGPT/Skole/Eksamen/Databaser-2/SYNOPSIS.md), og gennemgå refleksionsforslaget og den centrale kode, så du kan forklare dem med dine egne ord. Kode og teknisk dokumentation forbliver på engelsk.
-4. Når cloudadgangen og prisen er afklaret, skal app og database deployes. HTTPS, bookinger, persistens og backup skal verificeres på serveren, og det fungerende link skal ind i dokumentationen.
-5. Klargør synopsen på 3–5 normalsider og Git-adgang til eksamen. WISEflow-fristen er **10. december 2026 kl. 12.00**. Den gamle introduktion bruges som supplerende materiale; der skal ikke tilføjes tre databaseimplementeringer eller en migrator-app på det grundlag.
+Øvelse: forklar, hvad der ville være besværligt ved at kopiere brugerens navn ind i alle bookinger.
+
+### 3. Hvordan finder appen oplysninger?
+
+`SELECT` henter oplysninger. `WHERE` vælger bestemte rækker. `JOIN` forbinder oplysninger fra flere tabeller.
+
+Se forsiden og brugerens bookingliste i [app.js](src/app.js). Følg først byfilteret, derefter brugerens egne bookinger.
+
+Øvelse: forklar, hvorfor en liste over bookinger også har brug for oplysninger fra arrangementstabellen.
+
+### 4. Hvad sker der med den sidste plads?
+
+Når en plads bookes, skal to ændringer lykkes: der bliver én ledig plads mindre, og der oprettes en booking. En transaktion samler ændringerne. `commit` afslutter dem; `rollback` fortryder dem ved fejl.
+
+Følg `bookEvent` i [bookings.js](src/bookings.js). `FOR UPDATE` låser arrangementets række, mens bookingen behandles.
+
+Øvelse: forklar, hvad der skal ske, når to personer samtidig prøver at tage den sidste plads.
+
+### 5. Hvordan beskytter vi data?
+
+Tag disse tre ting hver for sig: bcrypt gemmer et hash af adgangskoden; SQL-parametre holder input adskilt fra SQL-koden; appens databasekonto har begrænsede rettigheder.
+
+Se login og SQL-kald i [app.js](src/app.js) og `GRANT` nederst i [schema.sql](database/schema.sql).
+
+Øvelse: forklar forskellen på en brugers login på hjemmesiden og appens adgang til MySQL.
+
+### 6. Hvordan hjælper et indeks?
+
+Et indeks hjælper databasen med at finde relevante rækker. Vores indeks bruger by og tidspunkt. Det passer til søgning efter kommende arrangementer i en by.
+
+Find `idx_events_city_date` i schemaet og den lokale EXPLAIN-måling i [verification.md](docs/verification.md).
+
+Øvelse: forklar forskellen på at gennemgå 20.000 rækker og at læse 200 relevante rækker. Tallene er fra den konkrete lokale prøve.
+
+### 7. Hvorfor MySQL, og hvad er alternativerne?
+
+MySQL er den database, appen faktisk bruger. MongoDB og Neo4j er alternative designs med forespørgselseksempler. De er ikke implementeret i appen.
+
+Læs [database.md](docs/database.md). Sammenlign tabeller, dokumenter og en graf. Læs derefter migrationsplanen: hvordan data kunne flyttes og kontrolleres før et skift.
+
+Øvelse: giv én grund til at beholde MySQL i dette projekt.
+
+### 8. Hvad er forskellen på volume og backup?
+
+Et Docker-volume holder data, når en container erstattes. En separat backup gør det muligt at gendanne data, hvis selve serveren eller dens lager går tabt.
+
+Læs cloudafsnittet i [verification.md](docs/verification.md). Backupkopien fra serveren blev gendannet i en separat database, og alle gemte felter matchede. Det var en prøve, ikke en automatisk backupordning.
+
+Øvelse: forklar, hvorfor et volume på den samme server ikke er nok som backup.
+
+## Hvad afleverer du?
+
+- Projekt: [event-booking på GitHub](https://github.com/Valde1998/event-booking/tree/codex/exam-delivery).
+- Hovedfil i WISEflow: `Event-Booking-Synopsis.pdf`, en synopsis på 3–5 normalsider med projekt- og kørelinks.
+- Frist: 10. december 2026 kl. 12.00, kontrolleret i WISEflow 3. december.
+- Kildekode-ZIP er en valgfri ekstra kopi. Lærer og censor skal have adgang til det private repository.
+
+Efter bidderne læser du synopsen og øver en kort demonstration: find et arrangement, book, vis bookingen og afmeld den igen. Forklar undervejs, hvad databasen gør. Beskriv AI-hjælpen ærligt og ret formuleringer, du ikke kan stå inde for.
