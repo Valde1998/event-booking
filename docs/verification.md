@@ -1,5 +1,17 @@
 # Verification
 
+## Local recheck and demonstration dates — 8 December 2026
+
+Codex reran the existing integration suite through the Compose tools service. It used a separate scratch database and application account, leaving the application's data untouched. All eight scenarios passed: 9 reported tests including the enclosing test, 9 passes and 0 failures, in about 13.2 seconds.
+
+The scenarios cover registration and password hashing; login, escaping and logout; CSRF and SQL injection protection; event filtering and escaping; booking/cancellation through web forms; duplicate and foreign-key rollback; last-seat concurrency; ownership and repeated/concurrent cancellation; and the limited application account.
+
+For the local demonstration, only `starts_at` in the existing 20 synthetic events was moved forward by 45 days. Their dates now run from 20 December 2026 to 27 January 2027, keeping the same spacing and times. SHA256 comparisons before the change, immediately afterwards and after commit confirmed that every other event field, all 20 users and all 30 bookings were identical. No schema, seed/reset, account or cloud data change was made. A matching reversal SQL file was prepared and its plan checked; reversal was not executed.
+
+After the date change, the local homepage returned HTTP 200 with 20 event cards, the Copenhagen filter returned HTTP 200 with 5 cards, and `/health` returned HTTP 200 with `ok: true`. The post-commit snapshot still matched. The local evidence is kept outside Git: `local-event-dates-before.json`, `local-event-dates-after.json`, `local-event-dates-postcommit.json`, `local-event-date-http-check.json` and `undo-local-event-date-refresh.sql` in the school's `tmp/db2-screencast-20261207` folder.
+
+These are local checks. The cloud results below retain their original 2 December date and were not repeated. MongoDB, Neo4j and migration remain designs. This recheck does not resolve the differing scope in the older introduction and the project DOCX.
+
 ## Cloud check — 2 December 2026
 
 Public app: [https://event.35.214.235.227.sslip.io/](https://event.35.214.235.227.sslip.io/). The uploaded source was revision `e2e9e1f`. Codex ran these targeted checks; they do not mean I have personally reviewed and demonstrated every part yet.
