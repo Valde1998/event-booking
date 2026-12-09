@@ -92,7 +92,7 @@ Læs cloudafsnittet i [verification.md](docs/verification.md). Backupkopien fra 
 
 ## Hvad afleverer du?
 
-- Projekt: [event-booking på GitHub](https://github.com/Valde1998/event-booking/tree/codex/exam-delivery).
+- Projekt: [event-booking på GitHub](https://github.com/Valde1998/event-booking).
 - Hovedfil i WISEflow: `Event-Booking-Synopsis.pdf`, en synopsis på 3–5 normalsider med projekt- og kørelinks.
 - Frist: 10. december 2026 kl. 12.00, kontrolleret i WISEflow 3. december.
 - Kildekode-ZIP er en valgfri ekstra kopi. Lærer og censor skal have adgang til det private repository.
