@@ -1,5 +1,20 @@
 # Verification
 
+## Five-table update — 8–9 December 2026
+
+At Valdemar's request, the model now has `users`, optional `user_profiles`, `venues`, `events` and `bookings`. This adds examples of optional 1:1 and venue/event 1:N; the user/event M:N through bookings already existed. It is an extension for learning, not an additional minimum-table requirement from the project DOCX.
+
+- On 8 December, the revised local integration suite passed all nine scenarios: 10 reported tests including the enclosing test, 10 passes and no failures (about 5.36 seconds). Besides the earlier booking/security scenarios, it checks the shared profile primary/foreign key, missing users/venues, multiple events at one venue, escaped profile text, login without a profile and read-only grants on the new tables. Tests use an isolated database and account.
+- The old local database was backed up and first migrated in a separate clone. The real local migration then preserved every value in all 20 users and 30 bookings. Ordered SHA256 comparisons of events, reconstructed with `JOIN venues`, also preserved all 20 original event records, including location text, dates and seat counters. The new tables each contain 20 rows. Repeating the migration made no changes.
+- A separate fresh-schema check created 20 users, 20 profiles, 20 venues, 20 events and 30 bookings. Repeating the seed left the snapshot unchanged. No live database was reseeded.
+- The current city query used `idx_venues_city` (`ref`, estimated 5 venues) and `idx_events_venue_date` (`ref`, estimated 1 event per venue). Sorting across venues can still require a temporary result/filesort. A separate 20,000-row temporary-table example for one venue examined all rows without the event index and 200 with it. One observed EXPLAIN ANALYZE completion time was about 8.98 ms before and 0.776 ms after. This is an illustration, not a general performance guarantee; temporary synthetic venue IDs do not represent additional application data.
+- On 9 December, the cloud database and original source were backed up, and the same migration was applied with the web service stopped. Before/after SHA256 comparisons preserved all original users, events/locations and bookings. Cloud counts are 21 users, 20 profiles, 20 venues, 20 events and 30 bookings. The existing extra demo user has no profile.
+- After rebuilding, public HTTPS homepage and health returned 200, the simpler CSS was served, and the existing synthetic demo account could log in and view My bookings without a profile. Actual grants allow only SELECT on `venues` and `user_profiles`; the other limited grants remain unchanged. Profile/venue orphan counts and seat inconsistencies were zero. All revised SQL examples executed as `event_app`.
+- A fresh five-table cloud dump was created after migration, copied to protected off-server storage and matched to the server SHA256. The earlier full restore/restart exercise below remains dated 2 December; it is not a new restore test of the revised model.
+- The UI now uses a plain event list, neutral buttons and a smaller CSS file. A local browser check confirmed login, the optional profile display and the existing booking list. No new dependency or application framework was added.
+
+Evidence is outside Git in the school's `tmp/db2-five-table-update-20261208` folder. Password-bearing dumps stay in protected private storage. The changes are an uncommitted working copy, as requested; Valdemar will commit and push them himself. MongoDB/Neo4j and migration to them remain designs. The earlier video records the former three-table model and UI; the learning folder identifies it as historical.
+
 ## Local recheck and demonstration dates — 8 December 2026
 
 Codex reran the existing integration suite through the Compose tools service. It used a separate scratch database and application account, leaving the application's data untouched. All eight scenarios passed: 9 reported tests including the enclosing test, 9 passes and 0 failures, in about 13.2 seconds.

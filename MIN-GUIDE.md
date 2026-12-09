@@ -1,6 +1,6 @@
 # Event Booking i små bidder
 
-Opdateret 4. december 2026. Dette er dine personlige læsenoter, lavet med AI-hjælp. Tag én bid ad gangen og forklar den med dine egne ord.
+Opdateret 9. december 2026. Dette er dine personlige læsenoter, lavet med AI-hjælp. Tag én bid ad gangen og forklar den med dine egne ord.
 
 ## Hvad er projektet?
 
@@ -8,7 +8,7 @@ Event Booking er en hjemmeside, hvor man kan oprette en konto, finde arrangement
 
 [Åbn den kørende app](https://event.35.214.235.227.sslip.io). Du kan oprette en konto dér. Login med `emma@example.com` fra README er til den lokale kopi.
 
-Appen og MySQL kører allerede på Google-serveren. Offentligt login, booking, afmelding, bevarede data og gendannelse fra en backup blev kontrolleret 2. december. De daterede resultater står i [verification.md](docs/verification.md). Du skal nu lære at forklare løsningen.
+Appen og MySQL kører på Google-serveren med de fem tabeller. Udvidelsen er kontrolleret lokalt og på serveren. Se resultater og afgrænsninger i [verification.md](docs/verification.md).
 
 ## Sådan bruger du bidderne
 
@@ -19,12 +19,14 @@ Sæt cirka 15–25 minutter af til én bid. Begynd med eksemplet. Se derefter ku
 En tabel kan sammenlignes med et ark med rækker og kolonner. En række beskriver én ting.
 
 - `users`: brugerne.
+- `user_profiles`: brugerens valgfrie hjemby og korte beskrivelse.
+- `venues`: stederne og deres byer.
 - `events`: arrangementerne.
 - `bookings`: hvem der har booket hvilket arrangement.
 
-Hvis Emma booker en koncert, forbinder én booking Emma med koncerten. Læs de tre `CREATE TABLE`-linjer i [schema.sql](database/schema.sql).
+Hvis Emma booker en koncert, forbinder én booking Emma med koncerten. Koncerten peger på ét sted. Læs de fem `CREATE TABLE`-linjer i [schema.sql](database/schema.sql).
 
-Øvelse: tegn tre kasser med tabelnavnene. Forklar, hvorfor en booking behøver både en bruger og et arrangement.
+Øvelse: tegn fem kasser med tabelnavnene. Find fremmednøglerne, og tegn forbindelserne.
 
 ### 2. Hvordan hænger tabellerne sammen?
 
@@ -32,13 +34,19 @@ Et ID er et unikt nummer. Bookingen gemmer brugerens ID og arrangementets ID. Br
 
 I [schema.sql](database/schema.sql) kræver `FOREIGN KEY`, at de tilknyttede rækker findes. `UNIQUE` forhindrer samme bruger i at booke samme arrangement to gange. `CHECK` sætter grænser for pladstallene.
 
-Øvelse: forklar, hvad der ville være besværligt ved at kopiere brugerens navn ind i alle bookinger.
+De tre slags forbindelser er:
+
+- **1:1, valgfri:** en bruger har nul eller én profil. `user_profiles.user_id` er både primærnøgle og fremmednøgle. Derfor kan samme bruger ikke få to profiler. En nyregistreret bruger kan godt mangle en profil.
+- **1:N:** ét sted kan bruges af flere arrangementer. Hvert arrangement har ét `venue_id`. Stedets navn og by skal kun gemmes i `venues`.
+- **M:N:** Emma kan booke flere arrangementer, og hvert arrangement kan have flere brugere. `bookings` løser det med to 1:N-forbindelser. Denne relation fandtes også i den gamle model.
+
+Øvelse: forklar, hvorfor profilens fælles nøgle giver højst én profil, mens `events.venue_id` må gentages.
 
 ### 3. Hvordan finder appen oplysninger?
 
 `SELECT` henter oplysninger. `WHERE` vælger bestemte rækker. `JOIN` forbinder oplysninger fra flere tabeller.
 
-Se forsiden og brugerens bookingliste i [app.js](src/app.js). Følg først byfilteret, derefter brugerens egne bookinger.
+Se forsiden og brugerens bookingliste i [app.js](src/app.js). Følg først byfilteret gennem `events JOIN venues`, derefter brugerens egne bookinger. Brugeren læses med `LEFT JOIN user_profiles`, så login stadig virker uden en profil. På My bookings vises profilen, når den findes.
 
 Øvelse: forklar, hvorfor en liste over bookinger også har brug for oplysninger fra arrangementstabellen.
 
@@ -60,11 +68,11 @@ Se login og SQL-kald i [app.js](src/app.js) og `GRANT` nederst i [schema.sql](da
 
 ### 6. Hvordan hjælper et indeks?
 
-Et indeks hjælper databasen med at finde relevante rækker. Vores indeks bruger by og tidspunkt. Det passer til søgning efter kommende arrangementer i en by.
+Et indeks hjælper databasen med at finde relevante rækker. `idx_venues_city` hjælper med at finde steder i en by. `idx_events_venue_date` bruger derefter stedets id og arrangementets starttidspunkt. En query med flere steder kan stadig behøve en særskilt sortering.
 
-Find `idx_events_city_date` i schemaet og den lokale EXPLAIN-måling i [verification.md](docs/verification.md).
+Find de to indeks i schemaet og den aktuelle EXPLAIN-kontrol i [verification.md](docs/verification.md). De ældre målinger af `(city, starts_at)` gælder den gamle model og er ikke et måleresultat for de nye JOINs.
 
-Øvelse: forklar forskellen på at gennemgå 20.000 rækker og at læse 200 relevante rækker. Tallene er fra den konkrete lokale prøve.
+Øvelse: forklar, hvordan databasen først kan finde stederne i byen og derefter deres kommende arrangementer.
 
 ### 7. Hvorfor MySQL, og hvad er alternativerne?
 

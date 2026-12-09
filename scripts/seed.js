@@ -40,7 +40,8 @@ const connection = await pool.getConnection();
 try {
   const [counts] = await connection.query(`
     SELECT (SELECT COUNT(*) FROM users) + (SELECT COUNT(*) FROM events) +
-           (SELECT COUNT(*) FROM bookings) AS total
+           (SELECT COUNT(*) FROM bookings) + (SELECT COUNT(*) FROM venues) +
+           (SELECT COUNT(*) FROM user_profiles) AS total
   `);
   if (counts[0].total > 0) {
     console.log('Seed skipped: the database already contains data. Nothing was changed.');
@@ -50,6 +51,7 @@ try {
     }
     await connection.beginTransaction();
     const userIds = [];
+    const interests = ['creative workshops', 'music', 'board games', 'photography', 'yoga'];
     for (const [index, [name, email]] of people.entries()) {
       const password = index === 0 && process.env.SEED_DEMO_LOGIN !== 'false'
         ? process.env.DEMO_PASSWORD : randomBytes(24).toString('hex');
@@ -58,16 +60,23 @@ try {
         'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)', [name, `${email}@example.com`, hash]
       );
       userIds.push(result.insertId);
+      await connection.execute('INSERT INTO user_profiles (user_id, home_city, bio) VALUES (?, ?, ?)',
+        [result.insertId, eventData[index][2], `I enjoy ${interests[index % interests.length]} and meeting new people.`]);
+    }
+    const venueIds = [];
+    for (const [, , city, venue] of eventData) {
+      const [result] = await connection.execute('INSERT INTO venues (name, city) VALUES (?, ?)', [venue, city]);
+      venueIds.push(result.insertId);
     }
     const eventIds = [];
-    for (const [index, [title, description, city, venue, capacity]] of eventData.entries()) {
+    for (const [index, [title, description, , , capacity]] of eventData.entries()) {
       const date = new Date();
       date.setUTCDate(date.getUTCDate() + 7 + index * 2);
       date.setUTCHours(16 + index % 3, 0, 0, 0);
       const [result] = await connection.execute(`
-        INSERT INTO events (title, description, city, venue, starts_at, capacity, seats_left)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `, [title, description, city, venue, date.toISOString().slice(0, 19).replace('T', ' '), capacity, capacity]);
+        INSERT INTO events (title, description, venue_id, starts_at, capacity, seats_left)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `, [title, description, venueIds[index], date.toISOString().slice(0, 19).replace('T', ' '), capacity, capacity]);
       eventIds.push(result.insertId);
     }
     for (let index = 0; index < 30; index++) {
@@ -77,7 +86,7 @@ try {
       await connection.execute('UPDATE events SET seats_left = seats_left - 1 WHERE id = ?', [eventId]);
     }
     await connection.commit();
-    console.log('Created 20 users, 20 events and 30 bookings.');
+    console.log('Created 20 users, 20 profiles, 20 venues, 20 events and 30 bookings.');
     console.log(process.env.SEED_DEMO_LOGIN === 'false' ? 'Demo login disabled. Register a new account.' : 'Demo email: emma@example.com. Password: DEMO_PASSWORD in .env.');
   }
 } catch (error) {

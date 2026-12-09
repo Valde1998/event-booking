@@ -1,6 +1,6 @@
 # Cloud setup
 
-Live app: [Event Booking](https://event.35.214.235.227.sslip.io/). The cloud checks passed on 2 December 2026; see [verification.md](verification.md).
+Live app: [Event Booking](https://event.35.214.235.227.sslip.io/). The five-table migration, data preservation, HTTPS and login were checked on 9 December 2026; see [verification.md](verification.md). The full restore/restart exercise below remains dated 2 December.
 
 ## Current server
 
@@ -30,7 +30,7 @@ Use the three-file command above on the shared exam server to avoid a second pro
 
 For a fresh deployment, copy code without local `.env`, databases or dependencies. Create new database passwords and `SESSION_SECRET` from `.env.example`, set `DOMAIN`, and start/seed MySQL before starting web. The production seed assigns random sample-user passwords. Its events are dated relative to the first seed day. It skips a database that already contains data; never reseed a live database to refresh dates.
 
-The normal seed has 20 users, 20 events and 30 bookings. The cloud has **21/20/30**, because one synthetic demonstration account was registered through HTTPS. This is demo data, not a higher assignment requirement. New visitors can register; local demo passwords do not work in production.
+The normal seed has 20 users, 20 profiles, 20 venues, 20 events and 30 bookings. The cloud has **21 users, 20 profiles, 20 venues, 20 events and 30 bookings**, because one synthetic demonstration account was registered through HTTPS. That extra user has no profile. This is demo data, not a higher assignment requirement. New visitors can register; local demo passwords do not work in production.
 
 The server's public IP is ephemeral. Keep the VM running: stop/start may change its IP and hostname. The account remains a free trial. This single server is still a single point of failure.
 

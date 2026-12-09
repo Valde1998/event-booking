@@ -52,7 +52,7 @@ test('MySQL and web application integration', async (t) => {
   await admin.query(`CREATE USER '${account}'@'%' IDENTIFIED BY '${password}'`);
   accountCreated = true;
   for (const permission of [
-    'SELECT, INSERT ON users', 'SELECT ON events',
+    'SELECT, INSERT ON users', 'SELECT ON user_profiles', 'SELECT ON venues', 'SELECT ON events',
     'UPDATE (seats_left) ON events', 'SELECT, INSERT, DELETE ON bookings'
   ]) {
     const [rights, table] = permission.split(' ON ');
@@ -64,11 +64,19 @@ test('MySQL and web application integration', async (t) => {
     await admin.execute('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
       [`Test User ${i}`, `user${i}@example.com`, hash]);
   }
+  const profileCity = '<b>Copenhagen</b>';
+  const profileBio = '<script>alert(2)</script>';
+  await admin.execute('INSERT INTO user_profiles (user_id, home_city, bio) VALUES (1, ?, ?)', [profileCity, profileBio]);
+  const venueIds = new Map();
+  for (const city of ['Copenhagen', 'Aarhus']) {
+    const [result] = await admin.execute('INSERT INTO venues (name, city) VALUES (?, ?)', ['Test venue', city]);
+    venueIds.set(city, result.insertId);
+  }
   async function addEvent(title, capacity = 3, days = 10, city = 'Copenhagen') {
     const [result] = await admin.execute(`
-      INSERT INTO events (title, description, city, venue, starts_at, capacity, seats_left)
-      VALUES (?, 'A small test event.', ?, 'Test venue', DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? DAY), ?, ?)
-    `, [title, city, days, capacity, capacity]);
+      INSERT INTO events (title, description, venue_id, starts_at, capacity, seats_left)
+      VALUES (?, 'A small test event.', ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? DAY), ?, ?)
+    `, [title, venueIds.get(city), days, capacity, capacity]);
     return result.insertId;
   }
   for (let i = 1; i <= 15; i++) {
@@ -190,6 +198,39 @@ test('MySQL and web application integration', async (t) => {
     assert.match(injected.body, /No upcoming events found/);
   });
 
+  await t.test('profiles are optional one-to-one and venues support many events', async () => {
+    await assert.rejects(admin.execute(
+      'INSERT INTO user_profiles (user_id, home_city, bio) VALUES (1, ?, ?)', ['Aarhus', 'Duplicate profile']
+    ), error => error.code === 'ER_DUP_ENTRY');
+    await assert.rejects(admin.execute(
+      'INSERT INTO user_profiles (user_id, home_city, bio) VALUES (999999, ?, ?)', ['Aarhus', 'Missing user']
+    ), error => error.code === 'ER_NO_REFERENCED_ROW_2');
+    await assert.rejects(admin.execute(`
+      INSERT INTO events (title, description, venue_id, starts_at, capacity, seats_left)
+      VALUES ('Invalid venue', 'No venue exists', 999999, UTC_TIMESTAMP(), 1, 1)
+    `), error => error.code === 'ER_NO_REFERENCED_ROW_2');
+    const [shared] = await admin.execute(`
+      SELECT v.id, COUNT(e.id) AS event_count
+      FROM venues v JOIN events e ON e.venue_id = v.id
+      WHERE v.id = ? GROUP BY v.id
+    `, [venueIds.get('Copenhagen')]);
+    assert.ok(shared[0].event_count > 1);
+
+    const withProfile = browser();
+    await signIn(withProfile);
+    const bookings = await withProfile.request('/bookings');
+    assert.equal(bookings.status, 200);
+    assert.match(bookings.body, /&lt;b&gt;Copenhagen&lt;\/b&gt;/);
+    assert.match(bookings.body, /&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
+    assert.ok(!bookings.body.includes(profileBio));
+
+    const withoutProfile = browser();
+    await signIn(withoutProfile, 'user3@example.com');
+    const empty = await withoutProfile.request('/bookings');
+    assert.equal(empty.status, 200);
+    assert.ok(!empty.body.includes('Home city:'));
+  });
+
   await t.test('booking and cancellation work through the web forms', async () => {
     const owner = browser(), other = browser();
     await signIn(owner);
@@ -245,6 +286,8 @@ test('MySQL and web application integration', async (t) => {
       'CREATE TABLE forbidden (id INT)', 'DROP TABLE events',
       'DELETE FROM users WHERE id = 999999',
       'UPDATE events SET capacity = capacity WHERE id = 1',
+      'UPDATE venues SET name = name WHERE id = 1',
+      'DELETE FROM user_profiles WHERE user_id = 1',
       'SELECT User FROM mysql.user'
     ]) {
       await assert.rejects(pool.query(sql), error => [1044, 1142, 1143, 1227].includes(error.errno));

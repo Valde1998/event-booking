@@ -1,6 +1,10 @@
 <%- include('partials/header', { title: 'My bookings' }) %>
 <h1>My bookings</h1>
 <p>Each booking reserves one place.</p>
+<% if (user.home_city) { %>
+  <p><strong>Home city:</strong> <%= user.home_city %></p>
+  <p><%= user.bio %></p>
+<% } %>
 
 <% if (bookings.length === 0) { %>
   <div class="empty-state">

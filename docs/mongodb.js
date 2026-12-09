@@ -3,15 +3,20 @@
 db = db.getSiblingDB('event_booking');
 
 db.users.createIndex({ email: 1 }, { unique: true });
-db.events.createIndex({ city: 1, startsAt: 1 });
+db.venues.createIndex({ name: 1, city: 1 }, { unique: true });
+db.events.createIndex({ 'venue.city': 1, startsAt: 1 });
 db.events.createIndex({ 'bookings.userId': 1 });
+
+// users.profile is optional: { homeCity, bio }. No SQL profile row means no field.
+// venues contains every { _id, name, city }, including venues without events.
+// events.venue copies { id, name, city }; venue renames must update the copies.
 
 const city = 'Copenhagen';
 const userId = 1;
 
 // 1. Upcoming events in a city. Exclude embedded bookings from the public result.
 db.events.find(
-  { city, startsAt: { $gt: new Date() } },
+  { 'venue.city': city, startsAt: { $gt: new Date() } },
   { title: 1, venue: 1, startsAt: 1, seatsLeft: 1 }
 ).sort({ startsAt: 1, _id: 1 }).limit(12);
 
@@ -22,7 +27,8 @@ db.events.aggregate([
   { $match: { 'bookings.userId': userId } },
   { $project: {
     _id: 0, id: '$bookings.id', eventId: '$_id', title: 1,
-    city: 1, venue: 1, startsAt: 1, createdAt: '$bookings.createdAt'
+    city: '$venue.city', venue: '$venue.name', venueId: '$venue.id',
+    startsAt: 1, createdAt: '$bookings.createdAt'
   } },
   { $sort: { startsAt: 1, eventId: 1 } }
 ]);
@@ -33,6 +39,9 @@ db.events.aggregate([
   { $sort: { bookingCount: -1, _id: 1 } },
   { $limit: 5 }
 ]);
+
+// 4. A user's optional profile. The password hash is not part of this result.
+db.users.findOne({ _id: userId }, { name: 1, profile: 1 });
 
 // Write examples are functions so loading this file does not create/cancel bookings.
 // The backend validates the user exists and supplies a unique booking ID.

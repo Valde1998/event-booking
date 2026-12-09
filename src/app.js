@@ -41,7 +41,11 @@ app.use(async (req, res, next) => {
   delete req.session.message;
   res.locals.user = null;
   if (req.session.userId) {
-    const [users] = await pool.execute('SELECT id, name, email FROM users WHERE id = ?', [req.session.userId]);
+    const [users] = await pool.execute(`
+      SELECT u.id, u.name, u.email, p.home_city, p.bio
+      FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+      WHERE u.id = ?
+    `, [req.session.userId]);
     res.locals.user = users[0] || null;
   }
   next();
@@ -81,16 +85,21 @@ function validId(value) {
 app.get('/', async (req, res) => {
   const city = typeof req.query.city === 'string' ? req.query.city.trim().slice(0, 80) : '';
   const parameters = [];
-  let filter = 'starts_at > UTC_TIMESTAMP()';
+  let filter = 'e.starts_at > UTC_TIMESTAMP()';
   if (city) {
-    filter += ' AND city = ?';
+    filter += ' AND v.city = ?';
     parameters.push(city);
   }
   // The only interpolated SQL is fixed code. User values use placeholders.
   const [rows] = await pool.execute(`
-    SELECT * FROM events WHERE ${filter} ORDER BY starts_at, id
+    SELECT e.*, v.name AS venue, v.city
+    FROM events e JOIN venues v ON v.id = e.venue_id
+    WHERE ${filter} ORDER BY e.starts_at, e.id
   `, parameters);
-  const [cities] = await pool.execute('SELECT DISTINCT city FROM events ORDER BY city');
+  const [cities] = await pool.execute(`
+    SELECT DISTINCT v.city FROM venues v
+    JOIN events e ON e.venue_id = v.id ORDER BY v.city
+  `);
   res.render('index', { events: rows, cities: cities.map(row => row.city), city });
 });
 
@@ -137,9 +146,10 @@ app.post('/logout', (req, res) => {
 
 app.get('/bookings', requireUser, async (req, res) => {
   const [bookings] = await pool.execute(`
-    SELECT b.id, b.event_id, e.title, e.city, e.venue, e.starts_at,
+    SELECT b.id, b.event_id, e.title, v.city, v.name AS venue, e.starts_at,
            e.starts_at > UTC_TIMESTAMP() AS upcoming
     FROM bookings b JOIN events e ON e.id = b.event_id
+    JOIN venues v ON v.id = e.venue_id
     WHERE b.user_id = ? ORDER BY e.starts_at, b.id
   `, [res.locals.user.id]);
   res.render('bookings', { bookings });
