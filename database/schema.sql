@@ -45,7 +45,6 @@ CREATE TABLE bookings (
     FOREIGN KEY (event_id) REFERENCES events(id)
 ) ENGINE=InnoDB;
 
--- Docker creates event_app first. Replace its broad default permissions.
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'event_app'@'%';
 GRANT SELECT, INSERT ON event_booking.users TO 'event_app'@'%';
 GRANT SELECT, INSERT ON event_booking.user_profiles TO 'event_app'@'%';

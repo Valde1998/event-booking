@@ -12,7 +12,6 @@ const people = [
   ['Anna Dahl', 'anna'], ['Elias Schmidt', 'elias']
 ];
 
-// Fictional events and people, with reserved example.com email addresses.
 const eventData = [
   ['Introduction to pottery', 'Make a small bowl and learn basic hand-building techniques.', 'Copenhagen', 'Harbour Workshop', 16],
   ['Acoustic evening', 'A small acoustic concert with local musicians.', 'Aarhus', 'Northside Cafe', 1],

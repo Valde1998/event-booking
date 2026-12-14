@@ -1,6 +1,5 @@
 import { pool } from '../src/db.js';
 
-// Temporary rows keep the app's 20 realistic events unchanged.
 const connection = await pool.getConnection();
 try {
   const query = `SELECT e.id, e.title, e.starts_at
@@ -24,7 +23,6 @@ try {
     }
     await connection.query('INSERT INTO index_demo (title, description, venue_id, starts_at, capacity, seats_left) VALUES ?', [rows]);
   }
-  // This measures the event lookup once the join has selected one venue.
   const testQuery = 'SELECT id, title, starts_at FROM index_demo WHERE venue_id = 1 AND starts_at > UTC_TIMESTAMP() ORDER BY starts_at';
   for (const stage of ['Before index', 'After index']) {
     if (stage === 'After index') {

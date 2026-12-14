@@ -15,7 +15,7 @@ export const app = express();
 const production = process.env.NODE_ENV === 'production';
 app.set('view engine', 'ejs');
 app.set('views', './views');
-if (production) app.set('trust proxy', 1); // The production app sits behind Caddy.
+if (production) app.set('trust proxy', 1);
 app.use(helmet());
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: false, limit: '10kb' }));
@@ -51,7 +51,6 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// A form from another site cannot know this session's CSRF token.
 app.use((req, res, next) => {
   if (req.method === 'POST' && req.body?._csrf !== req.session.csrfToken) {
     return res.status(403).render('error', { status: 403, errorMessage: 'The form expired. Reload the page and try again.' });
@@ -90,7 +89,6 @@ app.get('/', async (req, res) => {
     filter += ' AND v.city = ?';
     parameters.push(city);
   }
-  // The only interpolated SQL is fixed code. User values use placeholders.
   const [rows] = await pool.execute(`
     SELECT e.*, v.name AS venue, v.city
     FROM events e JOIN venues v ON v.id = e.venue_id

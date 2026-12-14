@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { pool } from '../src/db.js';
 
-// Run once as the administrator, with a backup and the web service stopped.
 const connection = await pool.getConnection();
 try {
   if (process.env.DB_USER !== 'root') throw new Error('Use the Compose tools service to migrate as root.');

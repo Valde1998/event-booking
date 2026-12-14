@@ -5,7 +5,6 @@ import { readFile } from 'node:fs/promises';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 
-// Tests need an administrator connection, but only change their own scratch database.
 if (process.env.ALLOW_TESTS !== 'true' || process.env.NODE_ENV === 'production') {
   throw new Error('Run tests with the Compose tools service, outside production.');
 }
@@ -48,7 +47,6 @@ test('MySQL and web application integration', async (t) => {
   for (const statement of schema.split(/^REVOKE\b/m)[0].split(';').filter(sql => sql.trim())) {
     await admin.query(statement);
   }
-  // These names and the password are generated above, never taken from user input.
   await admin.query(`CREATE USER '${account}'@'%' IDENTIFIED BY '${password}'`);
   accountCreated = true;
   for (const permission of [
@@ -96,7 +94,6 @@ test('MySQL and web application integration', async (t) => {
   await new Promise(resolve => server.once('listening', resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  // Keep both the session cookie and its signature, like a browser does.
   function browser() {
     const cookies = new Map();
     let csrf;

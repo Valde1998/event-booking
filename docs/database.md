@@ -99,9 +99,19 @@ Use `users`, `venues` and `events` collections. Embed the optional profile in it
   startsAt: ISODate("2026-12-01T17:00:00Z"), capacity: 12, seatsLeft: 11,
   bookings: [{ id: 1, userId: 1, createdAt: ISODate("2026-10-28T12:00:00Z") }]
 }
-// users: { _id: 1, name: "Emma Larsen", email: "emma@example.com",
-//          passwordHash: "...", profile: { homeCity: "Copenhagen", bio: "Enjoys workshops." } }
-// venues: { _id: 1, name: "Harbour Workshop", city: "Copenhagen" }
+```
+
+A user document can contain the optional profile:
+
+```javascript
+{ _id: 1, name: "Emma Larsen", email: "emma@example.com",
+  passwordHash: "...", profile: { homeCity: "Copenhagen", bio: "Enjoys workshops." } }
+```
+
+The canonical venue document stores its name and city:
+
+```javascript
+{ _id: 1, name: "Harbour Workshop", city: "Copenhagen" }
 ```
 
 Omit `profile` when the SQL user has no profile row. Keeping it inside the user naturally allows at most one profile object. Venue IDs preserve the relationship, but the copied name and city are denormalized. Renaming a venue requires updating its event copies too. A separate venue reference without copied fields would avoid that duplication but need extra reads or `$lookup`.

@@ -8,7 +8,6 @@ export async function bookEvent(userId, eventId) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    // Everyone booking this event must wait for the same row lock.
     const [events] = await connection.execute(
       'SELECT id, seats_left, starts_at > UTC_TIMESTAMP() AS upcoming FROM events WHERE id = ? FOR UPDATE',
       [eventId]
@@ -22,7 +21,6 @@ export async function bookEvent(userId, eventId) {
     await connection.execute('INSERT INTO bookings (user_id, event_id) VALUES (?, ?)', [userId, eventId]);
     await connection.commit();
   } catch (error) {
-    // A duplicate booking also rolls back the seat change.
     await connection.rollback();
     if (error.code === 'ER_DUP_ENTRY') throw problem('You have already booked this event.');
     throw error;
@@ -41,7 +39,6 @@ export async function cancelBooking(userId, bookingId) {
     if (!bookings[0]) throw problem('Booking not found.', 404);
     const eventId = bookings[0].event_id;
 
-    // Lock in the same order as bookEvent: event first, then booking.
     const [events] = await connection.execute(
       'SELECT starts_at > UTC_TIMESTAMP() AS upcoming FROM events WHERE id = ? FOR UPDATE', [eventId]
     );

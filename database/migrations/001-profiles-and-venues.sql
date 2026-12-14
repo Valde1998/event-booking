@@ -1,5 +1,3 @@
--- Upgrade the original three-table database without reseeding it.
--- Take a backup and stop the web service first. MySQL DDL commits implicitly.
 CREATE TABLE user_profiles (
     user_id INT PRIMARY KEY,
     home_city VARCHAR(80) NOT NULL,
@@ -18,7 +16,6 @@ CREATE TABLE venues (
 INSERT INTO venues (name, city)
 SELECT DISTINCT venue, city FROM events ORDER BY city, venue;
 
--- These are only the original fictional seed users, not later registrations.
 INSERT INTO user_profiles (user_id, home_city, bio)
 SELECT id,
        ELT(MOD(id - 1, 4) + 1, 'Copenhagen', 'Aarhus', 'Odense', 'Aalborg'),
