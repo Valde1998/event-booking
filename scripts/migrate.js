@@ -18,7 +18,7 @@ try {
   `);
   const fields = columns.map(column => column.name).join(',');
   if (fields === 'venue_id' && tables.length === 2) {
-    console.log('The five-table schema is already installed. Nothing was changed.');
+    console.log('The five-table schema is already installed.');
   } else {
     if (fields !== 'city,venue' || tables.length !== 0) {
       throw new Error('Unexpected or partial schema. Check the backup before continuing.');
@@ -29,6 +29,11 @@ try {
     }
     console.log('Added venues and optional user profiles. Existing users, events and bookings were preserved.');
   }
+  const profileSql = await readFile(new URL('../database/migrations/002-profile-editing.sql', import.meta.url), 'utf8');
+  for (const statement of profileSql.split(';').filter(part => part.trim())) {
+    await connection.query(statement);
+  }
+  console.log('Profile editing permissions are ready.');
 } catch (error) {
   console.error('Migration failed:', error.code || error.message);
   process.exitCode = 1;

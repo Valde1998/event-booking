@@ -1,5 +1,9 @@
 # Verification
 
+## Profile editing
+
+My profile uses the existing EJS forms and lets a signed-in user save their home city and bio. The isolated MySQL integration suite passed all 11 scenarios (12 reported tests including the enclosing test). The added checks cover updating an existing profile, first save without a profile, ownership, CSRF, escaping, field limits and clearing optional values. The application account still cannot change `user_id` or delete profiles. Existing databases need migration `002-profile-editing.sql` for the added permissions.
+
 ## Five-table update — 8–9 December 2026
 
 At Valdemar's request, the model now has `users`, optional `user_profiles`, `venues`, `events` and `bookings`. This adds examples of optional 1:1 and venue/event 1:N; the user/event M:N through bookings already existed. It is an extension for learning, not an additional minimum-table requirement from the project DOCX.

@@ -14,6 +14,7 @@
         <a href="/">Events</a>
         <% if (user) { %>
           <a href="/bookings">My bookings</a>
+          <a href="/profile">My profile</a>
           <span class="user-name"><%= user.name %></span>
           <form action="/logout" method="post">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">

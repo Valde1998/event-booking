@@ -12,7 +12,7 @@ The requested five-table extension adds an optional one-to-one profile and a one
 | Transactions for related changes | [Booking service](../src/bookings.js): event row lock, commit/rollback; [tests](../test/integration.test.js) cover the last seat, duplicates and cancellation | Tested locally |
 | Relevant indexes | [Schema](../database/schema.sql): venues(city), events(venue_id,starts_at), booking keys; [measurement](../scripts/measure-index.js) | New JOIN plan and temporary venue/date measurement verified locally |
 | Password hashing and SQL injection protection | [Routes](../src/app.js): bcrypt and placeholders; integration tests include hashing and injection attempts | Local suite passed; targeted cloud login/cookie checks passed |
-| Admin and least-privilege app accounts | [Schema grants](../database/schema.sql), [Compose](../compose.yml): root for setup, `event_app` for the backend; new tables need SELECT only | New SELECT-only grants tested locally and checked on the actual cloud account |
+| Admin and least-privilege app accounts | [Schema grants](../database/schema.sql), [Compose](../compose.yml): root for setup, `event_app` for the backend; profiles allow SELECT, INSERT and UPDATE of home_city/bio only; venues are read-only | Covered by isolated integration tests |
 | Two alternative database designs | [MongoDB and Neo4j models](database.md), [MongoDB queries](mongodb.js), [Cypher queries](neo4j.cypher) | Designed, not executed |
 | Compare integrity, normalization, security and queries | [Comparison](database.md#comparison) | Documented |
 | Strong query examples for each design | [MySQL](queries.sql), [MongoDB](mongodb.js), [Neo4j](neo4j.cypher) | Revised SQL executed as event_app; alternatives remain unexecuted designs |

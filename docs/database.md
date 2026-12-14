@@ -53,7 +53,7 @@ erDiagram
     }
 ```
 
-`user_profiles.user_id` is both the primary key and a foreign key to `users.id`. A profile must belong to a user, and the same user cannot have two profile rows. A user need not have a profile; registration does not require one. The app uses `LEFT JOIN` so such users can still log in, and My bookings displays the profile when present. This is 1:0..1, not a guarantee of exactly one profile for every user.
+`user_profiles.user_id` is both the primary key and a foreign key to `users.id`. A profile must belong to a user, and the same user cannot have two profile rows. Registration does not create a profile. My profile saves the optional home city and bio with one parameterized `INSERT ... ON DUPLICATE KEY UPDATE`: the first save creates the row, and later saves edit it. The user ID always comes from the signed-in session. The app uses `LEFT JOIN` so users without profiles can still log in. My bookings displays any saved profile text. This is 1:0..1.
 
 `events.venue_id` is not unique: several events can point to the same venue. The venue name and city are stored once. A unique `(name, city)` pair distinguishes venues that share a name in different cities. The seed contains 20 users, 20 profiles, 20 venues, 20 events and 30 bookings. A relationship's cardinality describes what the schema allows; not every venue has to host several seeded events.
 
@@ -80,12 +80,12 @@ The database admin account creates the schema, loads seed data and manages permi
 | Table | Permissions |
 | --- | --- |
 | `users` | `SELECT`, `INSERT` |
-| `user_profiles` | `SELECT` |
+| `user_profiles` | `SELECT`, `INSERT`, `UPDATE` on `home_city` and `bio` only |
 | `venues` | `SELECT` |
 | `events` | `SELECT`, `UPDATE` on `seats_left` only |
 | `bookings` | `SELECT`, `INSERT`, `DELETE` |
 
-The app cannot create tables, change grants, edit event titles or delete users. Database permissions apply to tables and columns; the backend still enforces which user owns a booking. Root credentials are not passed to the web container. Production also needs HTTPS, private database access and separate strong secrets.
+The app cannot create tables, change grants, edit event titles or delete users. It cannot change a profile's `user_id` or delete profiles. Database permissions apply to tables and columns; the backend still enforces who owns each booking and profile. Root credentials are not passed to the web container. Production also needs HTTPS, private database access and separate strong secrets.
 
 ## MongoDB alternative
 

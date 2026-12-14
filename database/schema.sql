@@ -48,7 +48,8 @@ CREATE TABLE bookings (
 -- Docker creates event_app first. Replace its broad default permissions.
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'event_app'@'%';
 GRANT SELECT, INSERT ON event_booking.users TO 'event_app'@'%';
-GRANT SELECT ON event_booking.user_profiles TO 'event_app'@'%';
+GRANT SELECT, INSERT ON event_booking.user_profiles TO 'event_app'@'%';
+GRANT UPDATE (home_city, bio) ON event_booking.user_profiles TO 'event_app'@'%';
 GRANT SELECT ON event_booking.venues TO 'event_app'@'%';
 GRANT SELECT ON event_booking.events TO 'event_app'@'%';
 GRANT UPDATE (seats_left) ON event_booking.events TO 'event_app'@'%';

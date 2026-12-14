@@ -24,12 +24,13 @@ a { color: #155a6a; }
 form { margin: 0; }
 label { display: block; font-weight: bold; margin-bottom: 5px; }
 
-input, select, button, .button {
+input, textarea, select, button, .button {
   font: inherit;
   border-radius: 4px;
 }
 
-input, select { padding: 9px 10px; border: 1px solid #8b9aa1; background: white; color: #263238; }
+input, textarea, select { padding: 9px 10px; border: 1px solid #8b9aa1; background: white; color: #263238; }
+textarea { resize: vertical; }
 button, .button {
   display: inline-block;
   padding: 9px 15px;
@@ -46,7 +47,7 @@ button.secondary { color: #8b3030; border-color: #b56363; background: white; }
 button.secondary:hover { background: #fff1f1; }
 button.nav-button { background: transparent; border-color: #8cb6be; padding: 5px 10px; }
 button.nav-button:hover { background: #24616d; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #e7a523; outline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #e7a523; outline-offset: 3px; }
 
 .filter { display: flex; align-items: flex-end; gap: 12px; margin: 24px 0; }
 .filter select { min-width: 190px; }
@@ -62,7 +63,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .booking-card p:last-child { margin-bottom: 0; }
 .form-panel { max-width: 460px; margin: 12px auto; padding: 26px; border: 1px solid #d9e1e4; border-radius: 6px; background: white; }
 .account-form { display: flex; flex-direction: column; margin: 20px 0; }
-.account-form input { width: 100%; margin-bottom: 16px; }
+.account-form input, .account-form textarea { width: 100%; margin-bottom: 16px; }
 .account-form small { color: #55636b; margin: -9px 0 18px; }
 .account-form button { margin-top: 4px; }
 .message { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; }

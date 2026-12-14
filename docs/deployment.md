@@ -28,6 +28,8 @@ sudo docker compose -p event-booking-prod -f compose.yml -f compose.production.y
 
 Use the three-file command above on the shared exam server to avoid a second proxy competing for ports 80/443.
 
+When upgrading an existing five-table database for profile editing, back it up and run the two statements in `database/migrations/002-profile-editing.sql` as root. This adds only INSERT and UPDATE(home_city, bio) on `user_profiles`. It does not change application data. Fresh databases receive these permissions from `database/schema.sql`; the migration runner also applies them when used for an upgrade.
+
 For a fresh deployment, copy code without local `.env`, databases or dependencies. Create new database passwords and `SESSION_SECRET` from `.env.example`, set `DOMAIN`, and start/seed MySQL before starting web. The production seed assigns random sample-user passwords. Its events are dated relative to the first seed day. It skips a database that already contains data; never reseed a live database to refresh dates.
 
 The normal seed has 20 users, 20 profiles, 20 venues, 20 events and 30 bookings. The cloud has **21 users, 20 profiles, 20 venues, 20 events and 30 bookings**, because one synthetic demonstration account was registered through HTTPS. That extra user has no profile. This is demo data, not a higher assignment requirement. New visitors can register; local demo passwords do not work in production.

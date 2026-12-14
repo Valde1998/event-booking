@@ -144,6 +144,28 @@ app.post('/logout', (req, res) => {
   res.redirect('/');
 });
 
+app.get('/profile', requireUser, (req, res) => {
+  res.render('profile', { profile: res.locals.user, profileError: null });
+});
+
+app.post('/profile', requireUser, async (req, res) => {
+  const homeCity = typeof req.body.home_city === 'string' ? req.body.home_city.trim() : '';
+  const bio = typeof req.body.bio === 'string' ? req.body.bio.trim() : '';
+  if (typeof req.body.home_city !== 'string' || typeof req.body.bio !== 'string'
+      || homeCity.length > 80 || bio.length > 160) {
+    return res.status(400).render('profile', {
+      profile: { home_city: homeCity, bio },
+      profileError: 'Use at most 80 characters for your home city and 160 for your bio.'
+    });
+  }
+  await pool.execute(`
+    INSERT INTO user_profiles (user_id, home_city, bio) VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE home_city = ?, bio = ?
+  `, [res.locals.user.id, homeCity, bio, homeCity, bio]);
+  flash(req, 'success', 'Your profile has been updated.');
+  res.redirect('/profile');
+});
+
 app.get('/bookings', requireUser, async (req, res) => {
   const [bookings] = await pool.execute(`
     SELECT b.id, b.event_id, e.title, v.city, v.name AS venue, e.starts_at,

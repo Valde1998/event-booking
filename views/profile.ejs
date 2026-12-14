@@ -1,0 +1,18 @@
+<%- include('partials/header', { title: 'My profile' }) %>
+<section class="form-panel">
+  <h1>My profile</h1>
+  <p>Your home city and bio are optional.</p>
+  <% if (profileError) { %>
+    <p class="message error" role="alert"><%= profileError %></p>
+  <% } %>
+  <form class="account-form" action="/profile" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="home_city">Home city</label>
+    <input id="home_city" name="home_city" type="text" autocomplete="address-level2" maxlength="80" value="<%= profile.home_city || '' %>">
+    <label for="bio">Bio</label>
+    <textarea id="bio" name="bio" rows="4" maxlength="160"><%= profile.bio || '' %></textarea>
+    <button type="submit">Save profile</button>
+  </form>
+  <a href="/bookings">My bookings</a>
+</section>
+<%- include('partials/footer') %>

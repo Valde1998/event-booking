@@ -45,14 +45,15 @@ test('MySQL and web application integration', async (t) => {
   databaseCreated = true;
   await admin.query(`USE \`${database}\``);
   const schema = await readFile(new URL('../database/schema.sql', import.meta.url), 'utf8');
-  for (const statement of schema.split('-- Docker creates')[0].split(';').filter(sql => sql.trim())) {
+  for (const statement of schema.split(/^REVOKE\b/m)[0].split(';').filter(sql => sql.trim())) {
     await admin.query(statement);
   }
   // These names and the password are generated above, never taken from user input.
   await admin.query(`CREATE USER '${account}'@'%' IDENTIFIED BY '${password}'`);
   accountCreated = true;
   for (const permission of [
-    'SELECT, INSERT ON users', 'SELECT ON user_profiles', 'SELECT ON venues', 'SELECT ON events',
+    'SELECT, INSERT ON users', 'SELECT, INSERT ON user_profiles', 'UPDATE (home_city, bio) ON user_profiles',
+    'SELECT ON venues', 'SELECT ON events',
     'UPDATE (seats_left) ON events', 'SELECT, INSERT, DELETE ON bookings'
   ]) {
     const [rights, table] = permission.split(' ON ');
@@ -231,6 +232,65 @@ test('MySQL and web application integration', async (t) => {
     assert.ok(!empty.body.includes('Home city:'));
   });
 
+  await t.test('profile editing is private, validated and escaped', async () => {
+    const anonymous = browser();
+    assert.equal((await anonymous.request('/profile')).location, '/login');
+    await anonymous.request('/login');
+    assert.equal((await anonymous.post('/profile', { home_city: 'Aarhus', bio: 'Not signed in' })).location, '/login');
+
+    const client = browser();
+    await signIn(client);
+    const page = await client.request('/profile');
+    assert.equal(page.status, 200);
+    assert.match(page.body, /&lt;b&gt;Copenhagen&lt;\/b&gt;/);
+    assert.match(page.body, /&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
+    const [[before]] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 1');
+    assert.equal((await client.request('/profile', { home_city: 'Aarhus', bio: 'Missing token' })).status, 403);
+    for (const form of [
+      { home_city: 'x'.repeat(81), bio: 'Too long' },
+      { home_city: 'Aarhus', bio: 'x'.repeat(161) },
+      { bio: 'Missing city field' }
+    ]) {
+      assert.equal((await client.post('/profile', form)).status, 400);
+    }
+    const [[unchanged]] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 1');
+    assert.deepEqual(unchanged, before);
+
+    const bio = '<script>alert(3)</script>';
+    const saved = await client.post('/profile', { user_id: '2', home_city: ' Aarhus ', bio });
+    assert.equal(saved.location, '/profile');
+    const [[profile]] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 1');
+    assert.deepEqual(profile, { user_id: 1, home_city: 'Aarhus', bio });
+    const [other] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 2');
+    assert.equal(other.length, 0);
+    const updated = await client.request('/profile');
+    assert.match(updated.body, /Your profile has been updated/);
+    assert.match(updated.body, /value="Aarhus"/);
+    assert.match(updated.body, /&lt;script&gt;alert\(3\)&lt;\/script&gt;/);
+    assert.ok(!updated.body.includes(bio));
+    assert.match((await client.request('/bookings')).body, /&lt;script&gt;alert\(3\)&lt;\/script&gt;/);
+  });
+
+  await t.test('a user without a profile can save and edit one optional profile', async () => {
+    const client = browser();
+    await signIn(client, 'user3@example.com');
+    assert.equal((await client.request('/profile')).status, 200);
+    const homeCity = 'c'.repeat(80), bio = 'b'.repeat(160);
+    assert.equal((await client.post('/profile', { home_city: homeCity, bio })).location, '/profile');
+    const [[created]] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 3');
+    assert.deepEqual(created, { user_id: 3, home_city: homeCity, bio });
+    await client.request('/profile');
+    await client.post('/profile', { home_city: '', bio: 'Bio without a city' });
+    const [profiles] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 3');
+    assert.deepEqual(profiles, [{ user_id: 3, home_city: '', bio: 'Bio without a city' }]);
+    const bookings = await client.request('/bookings');
+    assert.match(bookings.body, /Bio without a city/);
+    assert.ok(!bookings.body.includes('Home city:'));
+    await client.post('/profile', { home_city: '', bio: '' });
+    const [[cleared]] = await admin.execute('SELECT * FROM user_profiles WHERE user_id = 3');
+    assert.deepEqual(cleared, { user_id: 3, home_city: '', bio: '' });
+  });
+
   await t.test('booking and cancellation work through the web forms', async () => {
     const owner = browser(), other = browser();
     await signIn(owner);
@@ -288,6 +348,7 @@ test('MySQL and web application integration', async (t) => {
       'UPDATE events SET capacity = capacity WHERE id = 1',
       'UPDATE venues SET name = name WHERE id = 1',
       'DELETE FROM user_profiles WHERE user_id = 1',
+      'UPDATE user_profiles SET user_id = user_id WHERE user_id = 1',
       'SELECT User FROM mysql.user'
     ]) {
       await assert.rejects(pool.query(sql), error => [1044, 1142, 1143, 1227].includes(error.errno));

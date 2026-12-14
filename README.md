@@ -4,6 +4,8 @@
 
 The app and MySQL run on an Ubuntu server with Docker Compose and HTTPS. 
 
+After signing in, use **My profile** to save or edit your home city and bio.
+
 ## Local database in MySQL Workbench
 
 Start the local project with `docker compose up -d`. The local override makes
